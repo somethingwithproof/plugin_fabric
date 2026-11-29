@@ -31,6 +31,9 @@ final class ConfigService {
 	/** Redacted constant for ConfigService. */
 	public const REDACTED = '[REDACTED]';
 
+	/** Registered Cacti pollers repository. */
+	private readonly PollerRepository $pollers;
+
 	/**
 	 * Construct a new ConfigService instance.
 	 *
@@ -38,23 +41,45 @@ final class ConfigService {
 	 * @param FabricRepository $fabrics
 	 * @param CredentialRepository $credentials
 	 * @param ConfigRepository $configRepo
+	 * @param ?PollerRepository $pollers
 	 */
 	public function __construct(
 		private readonly SettingsRepository $settings,
 		private readonly FabricRepository $fabrics,
 		private readonly CredentialRepository $credentials,
 		private readonly ConfigRepository $configRepo,
+		?PollerRepository $pollers = null,
 	) {
+		$this->pollers = $pollers ?? new PollerRepository(false);
 	}
 
 	/**
 	 * Build the canonical export array with all secret fields redacted.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @throws ConfigException when settings, credentials, or fabric inventory cannot be read
 	 */
 	public function exportData(): array {
-		$current = $this->settings->load();
-		$data    = [
+		$current = $this->settings->tryLoad();
+
+		if ($current === null) {
+			throw new ConfigException('Unable to read Fabric settings from the database');
+		}
+
+		$credMeta = $this->credentials->listMetadata();
+
+		if ($credMeta === null) {
+			throw new ConfigException('Unable to read Fabric credential metadata from the database');
+		}
+
+		$allFabrics = $this->fabrics->all();
+
+		if ($allFabrics === null) {
+			throw new ConfigException('Unable to read Fabric inventory from the database');
+		}
+
+		$data = [
 			'schema_version' => ConfigCodec::VERSION,
 			'settings'       => [
 				'fabric_tool_dir'              => $current->toolDir,
@@ -72,13 +97,13 @@ final class ConfigService {
 
 		$credNames = [];
 
-		foreach ($this->credentials->listMetadata() ?? [] as $meta) {
+		foreach ($credMeta as $meta) {
 			$credNames[$meta['id']] = $meta['name'];
 		}
 
 		$exportedFabrics = [];
 
-		foreach ($this->fabrics->all() ?? [] as $fabric) {
+		foreach ($allFabrics as $fabric) {
 			$entry = [
 				'name'           => $fabric->name,
 				'backend'        => $fabric->backend->value,
@@ -160,8 +185,29 @@ final class ConfigService {
 			}
 		}
 
-		$current = $this->settings->load();
-		$curMap  = [
+		$current = $this->settings->tryLoad();
+
+		if ($current === null) {
+			$errors[] = 'Unable to read current Fabric settings from the database';
+		}
+
+		$existingFabrics = $this->fabrics->all();
+
+		if ($existingFabrics === null) {
+			$errors[] = 'Unable to read current Fabric inventory from the database';
+		}
+
+		$pollers = $this->pollers->tryNames();
+
+		if ($pollers === null) {
+			$errors[] = 'Unable to read Cacti pollers from the database';
+		}
+
+		if ($current === null || $existingFabrics === null || $pollers === null) {
+			return new ConfigPlan([], [], $errors, $notes);
+		}
+
+		$curMap = [
 			'fabric_tool_dir'              => $current->toolDir,
 			'fabric_node_name_map'         => $current->nodeNameMap,
 			'fabric_mad_timeout'           => (string) $current->madTimeoutMs,
@@ -207,9 +253,11 @@ final class ConfigService {
 
 		$existingByName = [];
 
-		foreach ($this->fabrics->all() ?? [] as $existing) {
+		foreach ($existingFabrics as $existing) {
 			$existingByName[$existing->name] = $existing;
 		}
+
+		$finalFabrics = $existingByName;
 
 		if (isset($data['fabrics'])) {
 			if (!is_array($data['fabrics']) || !array_is_list($data['fabrics'])) {
@@ -253,12 +301,38 @@ final class ConfigService {
 						continue;
 					}
 
-					$pollerId = is_int($item['poller_id'] ?? null) ? $item['poller_id'] : 1;
-					$interval = is_int($item['sweep_interval'] ?? null) ? $item['sweep_interval'] : Fabric::DEFAULT_INTERVAL;
-					$state    = is_string($item['admin_state'] ?? null) ? AdminState::tryFrom($item['admin_state']) : AdminState::Enabled;
+					if (array_key_exists('poller_id', $item)) {
+						if (!is_int($item['poller_id'])) {
+							$errors[] = sprintf('fabrics[%d] (%s): poller_id must be an integer', $i, $name);
 
-					if ($pollerId < 1) {
-						$errors[] = sprintf('fabrics[%d] (%s): poller_id must be >= 1', $i, $name);
+							continue;
+						}
+
+						$pollerId = $item['poller_id'];
+					} else {
+						$pollerId = Fabric::MAIN_POLLER;
+					}
+
+					if (array_key_exists('sweep_interval', $item)) {
+						if (!is_int($item['sweep_interval'])) {
+							$errors[] = sprintf('fabrics[%d] (%s): sweep_interval must be an integer', $i, $name);
+
+							continue;
+						}
+
+						$interval = $item['sweep_interval'];
+					} else {
+						$interval = Fabric::DEFAULT_INTERVAL;
+					}
+
+					if (array_key_exists('admin_state', $item)) {
+						$state = is_string($item['admin_state']) ? AdminState::tryFrom($item['admin_state']) : null;
+					} else {
+						$state = AdminState::Enabled;
+					}
+
+					if ($pollerId < 1 || !isset($pollers[$pollerId])) {
+						$errors[] = sprintf('fabrics[%d] (%s): poller_id %d is not a registered Cacti poller', $i, $name, $pollerId);
 
 						continue;
 					}
@@ -272,6 +346,24 @@ final class ConfigService {
 					if ($state === null) {
 						$errors[] = sprintf('fabrics[%d] (%s): invalid admin_state', $i, $name);
 
+						continue;
+					}
+
+					$typedError = false;
+
+					foreach (['adapter', 'ufm_url', 'ufm_ca_file', 'ufm_spki_pin', 'ufm_credential_ref'] as $strField) {
+						if (array_key_exists($strField, $item) && !is_string($item[$strField])) {
+							$errors[]   = sprintf('fabrics[%d] (%s): %s must be a string', $i, $name, $strField);
+							$typedError = true;
+						}
+					}
+
+					if (array_key_exists('adapter_port', $item) && !is_int($item['adapter_port'])) {
+						$errors[]   = sprintf('fabrics[%d] (%s): adapter_port must be an integer', $i, $name);
+						$typedError = true;
+					}
+
+					if ($typedError) {
 						continue;
 					}
 
@@ -290,6 +382,9 @@ final class ConfigService {
 							continue;
 						}
 					} else {
+						$adapter     = '';
+						$adapterPort = 0;
+
 						if (UfmEndpoint::parse($ufmUrl) === null) {
 							$errors[] = sprintf('fabrics[%d] (%s): ufm backend requires a valid https:// ufm_url', $i, $name);
 
@@ -337,12 +432,40 @@ final class ConfigService {
 						ufmCredentialId: $credId,
 					);
 
+					$finalFabrics[$name] = $desired;
+
 					if ($existing === null) {
 						$fabricChanges[] = ['action' => 'create', 'fabric' => $desired];
 					} elseif ($this->fabricDiffers($existing, $desired)) {
 						$fabricChanges[] = ['action' => 'update', 'fabric' => $desired];
 					}
 				}
+			}
+		}
+
+		// Verify diagnostics adapter/port ownership across the final set of
+		// fabrics (unchanged rows plus planned creates/updates). UFM fabrics
+		// do not claim local adapter ports.
+		$portOwners = [];
+
+		foreach ($finalFabrics as $fabricName => $fabricObj) {
+			if ($fabricObj->backend !== Backend::Diags) {
+				continue;
+			}
+
+			$portKey = $fabricObj->pollerId . ':' . $fabricObj->adapter . ':' . $fabricObj->adapterPort;
+
+			if (isset($portOwners[$portKey])) {
+				$errors[] = sprintf(
+					'Duplicate diagnostics adapter port (poller %d, %s port %d) claimed by "%s" and "%s"',
+					$fabricObj->pollerId,
+					$fabricObj->adapter,
+					$fabricObj->adapterPort,
+					$portOwners[$portKey],
+					$fabricName,
+				);
+			} else {
+				$portOwners[$portKey] = $fabricName;
 			}
 		}
 
@@ -376,7 +499,20 @@ final class ConfigService {
 			}
 		}
 
-		foreach ($plan->fabricChanges as $change) {
+		// Apply updates before creates so a vacated diagnostics port can be
+		// reassigned to a newly created fabric in the same plan.
+		$ordered = array_merge(
+			array_values(array_filter($plan->fabricChanges, static fn (array $c): bool => $c['action'] === 'update')),
+			array_values(array_filter($plan->fabricChanges, static fn (array $c): bool => $c['action'] !== 'update')),
+		);
+
+		foreach ($ordered as $change) {
+			if ($change['fabric']->backend === Backend::Diags && $this->fabrics->portTaken($change['fabric'])) {
+				$refusals[] = sprintf('Diagnostics adapter port already claimed for fabric %s', $change['fabric']->name);
+
+				continue;
+			}
+
 			if ($this->fabrics->save($change['fabric']) < 1) {
 				$refusals[] = sprintf('Failed to %s fabric %s', $change['action'], $change['fabric']->name);
 			}

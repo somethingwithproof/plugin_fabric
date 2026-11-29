@@ -572,13 +572,13 @@ msgstr "ఫ్యాబ్రిక్ %s: దీని ఆరోగ్య ర�
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "ఫ్యాబ్రిక్ %s: ఇది కనుగొనబడలేదు. Cacti పరికరానికి మ్యాప్ చేయబడిన నోడ్ నుండి మాత్రమే స్వీప్‌లు ప్రారంభమవుతాయి, కాబట్టి ప్రధాన పోలర్‌లో \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\"ను ఒకసారి అమలు చేయండి."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "ఫ్యాబ్రిక్ %s: ఇది ఇంకా కనుగొనబడలేదు మరియు తన మొదటి ఆటోమేటిక్ పోలర్ స్వీప్ కోసం వేచి ఉంది."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "ఫ్యాబ్రిక్ %s: ఏ నోడ్ Cacti పరికరానికి మ్యాప్ చేయబడలేదు, కాబట్టి స్వీప్ ప్రారంభం కాదు మరియు ఇన్వెంటరీ రిఫ్రెష్ చేయబడదు. Fabric నిర్వాహక పేజీలో నోడ్‌ను మ్యాప్ చేయండి లేదా ప్రధాన పోలర్‌లో \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\"ను అమలు చేయండి."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "ఫ్యాబ్రిక్ %s: ఇంకా ఏ నోడ్ కూడా Cacti పరికరానికి మ్యాప్ చేయబడలేదు. ఆటోమేటిక్ స్వీప్‌లు ఇప్పటికీ ఇన్వెంటరీని రిఫ్రెష్ చేస్తాయి, కానీ Fabric Port డేటా ప్రశ్నలను స్వీకరించడానికి మ్యాప్ చేసిన పరికరాలు అవసరం."
 
 #: lib/HealthPage.php
 #, php-format

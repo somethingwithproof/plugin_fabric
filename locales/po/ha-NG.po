@@ -572,13 +572,13 @@ msgstr "Fabric %s: ba a iya karanta bayanin lafiyarsa ba, don haka ba a san yana
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: ba a gano shi ba tukuna. Sharewa tana farawa ne kawai daga node da aka taswira zuwa na'urar Cacti, don haka gudanar da \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" a kan main poller sau ɗaya."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: ba a gano shi ba tukuna kuma yana jiran binciken poller na farko ta atomatik."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: babu wani node da aka taswira zuwa na'urar Cacti, don haka babu sharewar da ke farawa kuma ba a sabunta jerin kayayyakin ba. Taswira wani node a shafin Gudanar da Fabric, ko gudanar da \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" a kan main poller."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: ba a haɗa kowane kumburi da na'urar Cacti ba tukuna. Binciken atomatik har yanzu yana sabunta lissafin kaya, amma ana buƙatar na'urorin da aka haɗa don karɓar tambayoyin bayanan Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

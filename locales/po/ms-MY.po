@@ -572,13 +572,13 @@ msgstr "Fabrik %s: rekod kesihatannya tidak dapat dibaca, jadi keadaan penemuann
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabrik %s: ia belum ditemui. Sapuan bermula hanya daripada nod yang dipetakan kepada peranti Cacti, jadi jalankan \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" pada poller utama sekali."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: belum ditemui dan sedang menunggu imbasan poller automatik pertamanya."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabrik %s: tiada nod dipetakan kepada peranti Cacti, jadi tiada sapuan bermula dan inventori tidak disegarkan semula. Petakan nod pada halaman Pentadbiran Fabric, atau jalankan \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" pada poller utama."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: belum ada nod yang dipetakan ke peranti Cacti. Imbasan automatik masih menyegarkan inventori, tetapi peranti yang dipetakan diperlukan untuk menerima pertanyaan data Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

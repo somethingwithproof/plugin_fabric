@@ -39,15 +39,32 @@ final class SettingsRepository {
 	}
 
 	/**
-	 * Load.
+	 * Load settings, falling back to safe defaults if the query fails.
 	 *
 	 * @return Settings
 	 */
 	public function load(): Settings {
-		$placeholders = implode(', ', array_fill(0, count(Settings::NAMES), '?'));
-		$row          = [];
+		return $this->tryLoad() ?? Settings::fromRow([]);
+	}
 
-		foreach (Row::rows(db_fetch_assoc_prepared("SELECT name, value FROM settings WHERE name IN ($placeholders)", Settings::NAMES, true, $this->connection)) ?? [] as $setting) {
+	/**
+	 * Read settings from Cacti's settings table, returning null when the query
+	 * itself fails while preserving defaults for a successful read with missing
+	 * rows.
+	 *
+	 * @return ?Settings
+	 */
+	public function tryLoad(): ?Settings {
+		$placeholders = implode(', ', array_fill(0, count(Settings::NAMES), '?'));
+		$rows         = Row::rows(db_fetch_assoc_prepared("SELECT name, value FROM settings WHERE name IN ($placeholders)", Settings::NAMES, true, $this->connection));
+
+		if ($rows === null) {
+			return null;
+		}
+
+		$row = [];
+
+		foreach ($rows as $setting) {
 			$row[Row::string($setting, 'name')] = $setting['value'] ?? null;
 		}
 

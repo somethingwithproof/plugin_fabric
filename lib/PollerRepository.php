@@ -35,9 +35,24 @@ final class PollerRepository {
 	 * @return array<int, string> poller id => name
 	 */
 	public function names(): array {
+		return $this->tryNames() ?? [1 => 'Main Poller'];
+	}
+
+	/**
+	 * Read registered Cacti pollers, returning null when the query fails.
+	 *
+	 * @return array<int, string>|null poller id => name
+	 */
+	public function tryNames(): ?array {
+		$rows = Row::rows(db_fetch_assoc_prepared('SELECT id, name FROM poller ORDER BY id', [], true, $this->connection));
+
+		if ($rows === null) {
+			return null;
+		}
+
 		$out = [];
 
-		foreach (Row::rows(db_fetch_assoc_prepared('SELECT id, name FROM poller ORDER BY id', [], true, $this->connection)) ?? [] as $row) {
+		foreach ($rows as $row) {
 			$id = Row::int($row, 'id', 0, 1);
 
 			if ($id > 0) {

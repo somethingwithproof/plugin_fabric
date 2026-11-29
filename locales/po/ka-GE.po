@@ -572,13 +572,13 @@ msgstr "ფაბრიკი %s: მისი მდგომარეობი
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "ფაბრიკი %s: ჯერ არ არის აღმოჩენილი. სკანირება იწყება მხოლოდ Cacti მოწყობილობაზე მიბმული კვანძიდან, ამიტომ მთავარ პოლერზე ერთხელ გაუშვით \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\"."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "ფაბრიკა %s: ჯერ არ აღმოჩენილა და ელოდება თავის პირველ ავტომატურ პოლერის სკანირებას."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "ფაბრიკი %s: არც ერთი კვანძი არ არის მიბმული Cacti მოწყობილობაზე, ამიტომ სკანირება არ იწყება და ინვენტარი არ ახლდება. მიაბით კვანძი ფაბრიკის ადმინისტრატორის გვერდზე, ან მთავარ პოლერზე გაუშვით \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\"."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "ფაბრიკა %s: ჯერ არცერთი კვანძი არ არის მიბმული Cacti მოწყობილობაზე. ავტომატური სკანირება კვლავ განაახლებს ინვენტარს, მაგრამ Fabric Port მონაცემთა მოთხოვნების მისაღებად საჭიროა მიბმული მოწყობილობები."
 
 #: lib/HealthPage.php
 #, php-format

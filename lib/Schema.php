@@ -280,12 +280,18 @@ final class Schema {
 	}
 
 	/**
-	 * Allow nullable adapter.
+	 * Allow nullable adapter so multiple UFM fabrics on the same poller can
+	 * coexist under the poller_adapter_port unique index while diagnostics
+	 * fabrics still enforce per-poller adapter/port uniqueness.
 	 *
 	 * @return bool
 	 */
 	private function allowNullableAdapter(): bool {
-		return db_execute_prepared('ALTER TABLE `plugin_fabric_fabric` MODIFY COLUMN `adapter` varchar(32) NULL DEFAULT NULL', [], true, $this->connection) !== false;
+		if (db_execute_prepared('ALTER TABLE `plugin_fabric_fabric` MODIFY COLUMN `adapter` varchar(32) NULL DEFAULT NULL', [], true, $this->connection) === false) {
+			return false;
+		}
+
+		return db_execute_prepared("UPDATE `plugin_fabric_fabric` SET `adapter` = NULL WHERE `backend` = 'ufm' AND `adapter` = ''", [], true, $this->connection) !== false;
 	}
 
 	/**

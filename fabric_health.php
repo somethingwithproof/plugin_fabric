@@ -60,8 +60,7 @@ $fabric_page  = new \Somethingwithproof\Fabric\HealthPage(
 		return fabric_device_allowed($host) || $fabric_hosts->gone($host);
 	}),
 	$fabric_templates,
-	$fabric_import,
-	(string) $config['base_path']
+	$fabric_import
 );
 
 top_header();

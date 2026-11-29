@@ -572,13 +572,13 @@ msgstr "نسيج الشبكة %s: تعذرت قراءة سجل حالته الص
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "نسيج الشبكة %s: لم يتم اكتشافه بعد. تبدأ عمليات المسح فقط من عقدة مربوطة بجهاز Cacti، لذا نفّذ الأمر \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" على المجمّع الرئيسي مرة واحدة."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "النسيج %s: لم يتم اكتشافه بعد وهو في انتظار أول مسح تلقائي للمجمّع."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "نسيج الشبكة %s: لا توجد عقدة مربوطة بجهاز Cacti، لذا لا تبدأ أي عملية مسح ولا يتم تحديث قائمة الجرد. اربط عقدة في صفحة إدارة Fabric، أو نفّذ الأمر \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" على المجمّع الرئيسي."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "النسيج %s: لا توجد عقدة مربوطة بجهاز Cacti بعد. لا تزال عمليات المسح التلقائي تحدّث الجرد، ولكن الأجهزة المربوطة مطلوبة لتلقي استعلامات بيانات Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

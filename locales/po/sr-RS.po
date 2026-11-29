@@ -572,13 +572,13 @@ msgstr "Мрежна структура %s: њен запис о исправн�
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Мрежна структура %s: још није откривена. Скенирања почињу само од чвора мапираног на Cacti уређај, па покрените једном команду \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" на главном полеру."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Фабрика %s: још није откривена и чека своје прво аутоматско скенирање полера."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Мрежна структура %s: ниједан чвор није мапиран на Cacti уређај, па се скенирање не покреће и инвентар се не освежава. Мапирајте чвор на страници Fabric администрација или покрените команду \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" на главном полеру."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Фабрика %s: ниједан чвор још није мапиран на Cacti уређај. Аутоматска скенирања и даље освежавају инвентар, али су мапирани уређаји потребни за примање упита података Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

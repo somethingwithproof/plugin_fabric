@@ -148,15 +148,16 @@ final class FabricRepository {
 	 * raced this one.
 	 */
 	public function save(Fabric $fabric): int {
-		$now    = $this->clock->now();
-		$adapter = ($fabric->backend === Backend::Ufm && $fabric->adapter === '') ? null : $fabric->adapter;
-		$values  = [
+		$now         = $this->clock->now();
+		$adapter     = $fabric->backend === Backend::Ufm ? null : $fabric->adapter;
+		$adapterPort = $fabric->backend === Backend::Ufm ? 0 : $fabric->adapterPort;
+		$values      = [
 			$fabric->name,
 			$fabric->backend->value,
 			$fabric->pollerId,
 			$fabric->interval,
 			$adapter,
-			$fabric->adapterPort,
+			$adapterPort,
 			$fabric->adminState->value,
 			$fabric->ufmUrl,
 			$fabric->ufmCaFile,

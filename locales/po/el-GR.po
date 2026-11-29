@@ -572,13 +572,13 @@ msgstr "Δίκτυο Fabric %s: δεν ήταν δυνατή η ανάγνωση
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Δίκτυο Fabric %s: δεν έχει ανακαλυφθεί ακόμη. Οι σαρώσεις ξεκινούν μόνο από κόμβο αντιστοιχισμένο σε συσκευή Cacti, επομένως εκτελέστε μία φορά «php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force» στον κύριο poller."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: δεν έχει εντοπιστεί ακόμη και αναμένει την πρώτη αυτόματη σάρωση του poller."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Δίκτυο Fabric %s: κανένας κόμβος δεν είναι αντιστοιχισμένος σε συσκευή Cacti, επομένως δεν ξεκινά σάρωση και η απογραφή δεν ανανεώνεται. Αντιστοιχίστε έναν κόμβο στη σελίδα Διαχειριστής Fabric ή εκτελέστε «php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force» στον κύριο poller."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: κανένας κόμβος δεν έχει αντιστοιχιστεί ακόμη σε συσκευή Cacti. Οι αυτόματες σαρώσεις εξακολουθούν να ανανεώνουν το απόθεμα, αλλά απαιτούνται αντιστοιχισμένες συσκευές για τη λήψη ερωτημάτων δεδομένων Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

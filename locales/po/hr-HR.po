@@ -572,13 +572,13 @@ msgstr "Fabric %s: zapis o ispravnosti nije moguće pročitati pa je stanje otkr
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: još nije otkriven. Očitavanja se pokreću samo s čvora pridruženog uređaju sustava Cacti, stoga jednom pokrenite naredbu \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" na glavnom polleru."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: još nije otkriven i čeka svoje prvo automatsko poller skeniranje."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: nijedan čvor nije pridružen uređaju sustava Cacti pa se očitavanje ne pokreće i inventar se ne osvježava. Pridružite čvor na stranici Upravljanje Fabricom ili pokrenite naredbu \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" na glavnom polleru."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: nijedan čvor još nije mapiran na Cacti uređaj. Automatska skeniranja i dalje osvježavaju inventar, ali su mapirani uređaji potrebni za primanje Fabric Port upita podataka."
 
 #: lib/HealthPage.php
 #, php-format

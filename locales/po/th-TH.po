@@ -572,13 +572,13 @@ msgstr "Fabric %s: ไม่สามารถอ่านรายการส�
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: ยังไม่ถูกค้นพบ การกวาดข้อมูลจะเริ่มจากโหนดที่จับคู่กับอุปกรณ์ Cacti เท่านั้น ดังนั้นให้รัน \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" บน poller หลักหนึ่งครั้ง"
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "แฟบริก %s: ยังไม่ถูกค้นพบและกำลังรอการกวาดข้อมูลอัตโนมัติครั้งแรกของ poller"
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: ไม่มีโหนดใดจับคู่กับอุปกรณ์ Cacti จึงไม่มีการเริ่มกวาดข้อมูลและไม่รีเฟรชรายการทรัพย์สิน จับคู่โหนดในหน้าผู้ดูแลระบบ Fabric หรือรัน \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" บน poller หลัก"
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "แฟบริก %s: ยังไม่มีโหนดใดที่จับคู่กับอุปกรณ์ Cacti การกวาดข้อมูลอัตโนมัติยังคงอัปเดตรายการอุปกรณ์อยู่ แต่จำเป็นต้องมีอุปกรณ์ที่จับคู่เพื่อรับคิวรีข้อมูล Fabric Port"
 
 #: lib/HealthPage.php
 #, php-format

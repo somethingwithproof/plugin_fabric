@@ -94,14 +94,26 @@ final class Sweep {
 			return 0;
 		}
 
-		$swept = 0;
+		$swept           = 0;
+		$seenUfmFabrics  = [];
 
 		foreach ($nodes as $node) {
 			$fabric = (new FabricRepository($this->connection, $this->clock))->find($node->fabricId);
 
-			if ($fabric !== null) {
-				$swept += $this->sweepNodes($fabric, [$node], false);
+			if ($fabric === null) {
+				continue;
 			}
+
+			if ($fabric->backend === Backend::Ufm) {
+				if ($this->allowed($fabric) && !isset($seenUfmFabrics[$fabric->id])) {
+					$seenUfmFabrics[$fabric->id] = true;
+					$swept += $this->ufm->run($fabric, ClaimRepository::holder(), true) ?? 0;
+				}
+
+				continue;
+			}
+
+			$swept += $this->sweepNodes($fabric, [$node], false);
 		}
 
 		return $swept;
@@ -159,7 +171,7 @@ final class Sweep {
 	 * @param list<Node> $nodes
 	 */
 	private function sweepNodes(Fabric $fabric, array $nodes, bool $force, bool $topology = true): int {
-		if (!$this->allowed($fabric)) {
+		if ($fabric->backend === Backend::Ufm || !$this->allowed($fabric)) {
 			return 0;
 		}
 

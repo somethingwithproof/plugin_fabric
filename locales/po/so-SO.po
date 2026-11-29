@@ -572,13 +572,13 @@ msgstr "Fabric %s: diiwaankiisa caafimaadka lama akhrin karin, sidaas darteed xa
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: lama helin. Baaritaannadu waxay ka bilowdaan oo kaliya noodh ku xiran qalabka Cacti, sidaas darteed hal mar ku socodsii \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" main poller-ka."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: weli lama helin waxayna sugaysaa baaritaankii ugu horreeyay ee tooska ah ee poller-ka."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: wax noodh ah kuma xirna qalabka Cacti, sidaas darteed wax baaritaan ah ma bilaabmo liiska agabkana lama cusboonaysiiyo. Ku xir noodh bogga Maamulka Fabric, ama ku socodsii \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" main poller-ka."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: weli wax noodh ah laguma xirin qalab Cacti ah. Baaritaannada tooska ah weli way cusboonaysiiyaan diiwaanka, laakiin qalabka la xiray ayaa loo baahan yahay si loo helo weydiimaha xogta Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

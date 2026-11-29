@@ -68,25 +68,50 @@ final class HealthEvaluator {
 		$now           = $this->clock->now();
 		$schemaCurrent = $this->schema->isCurrent();
 		$schemaVersion = $this->schema->storedVersion();
-		$fabrics       = $this->fabrics->all() ?? [];
-		$nodes         = $this->nodes->all() ?? [];
-		$sweeps        = $this->sweeps->all() ?? [];
-		$relinks       = $this->relinks->open() ?? [];
+		$fabricsRead   = $this->fabrics->all();
+		$nodesRead     = $this->nodes->all();
+		$sweepsRead    = $this->sweeps->all();
+		$relinksRead   = $this->relinks->open();
 		$freshnessEval = new FreshnessEvaluator($this->clock);
 		$linkEval      = new LinkStateEvaluator();
 
-		$warnings           = [];
-		$fabricRows         = [];
-		$enabledCount       = 0;
-		$maintenanceNodes   = 0;
-		$conflictCount      = 0;
-		$degradedPorts      = 0;
-		$hasFail            = !$schemaCurrent;
-		$hasWarn            = false;
+		$warnings         = [];
+		$fabricRows       = [];
+		$enabledCount     = 0;
+		$maintenanceNodes = 0;
+		$conflictCount    = 0;
+		$degradedPorts    = 0;
+		$hasFail          = !$schemaCurrent;
+		$hasWarn          = false;
 
 		if (!$schemaCurrent) {
 			$warnings[] = sprintf('Plugin schema is at version %d (expected %d).', $schemaVersion, Schema::VERSION);
 		}
+
+		if ($fabricsRead === null) {
+			$hasFail    = true;
+			$warnings[] = 'Fabric inventory could not be read from the database.';
+		}
+
+		if ($nodesRead === null) {
+			$hasFail    = true;
+			$warnings[] = 'Fabric nodes could not be read from the database.';
+		}
+
+		if ($sweepsRead === null) {
+			$hasFail    = true;
+			$warnings[] = 'Node sweep records could not be read from the database.';
+		}
+
+		if ($relinksRead === null) {
+			$hasFail    = true;
+			$warnings[] = 'Open re-link proposals could not be read from the database.';
+		}
+
+		$fabrics = $fabricsRead ?? [];
+		$nodes   = $nodesRead ?? [];
+		$sweeps  = $sweepsRead ?? [];
+		$relinks = $relinksRead ?? [];
 
 		$nodesByFabric = [];
 
@@ -107,16 +132,23 @@ final class HealthEvaluator {
 				$enabledCount++;
 			}
 
-			$row     = $this->health->find($fabric->id) ?? [];
-			$success = Row::int($row, 'discovery_success');
-			$fresh   = $fabric->enabled() ? $freshnessEval->evaluate($success, $fabric->interval) : Freshness::Current;
-			$discErr = Row::string($row, 'discovery_error');
-			$linkErr = Row::string($row, 'links_error');
+			$foundHealth = $this->health->find($fabric->id);
+			$row         = $foundHealth ?? [];
+			$success     = Row::int($row, 'discovery_success');
+			$fresh       = $fabric->enabled() ? $freshnessEval->evaluate($success, $fabric->interval) : Freshness::Current;
+			$discErr     = Row::string($row, 'discovery_error');
+			$linkErr     = Row::string($row, 'links_error');
 
 			$fNodes       = $nodesByFabric[$fabric->id] ?? [];
 			$fMaint       = 0;
 			$fFailed      = 0;
 			$fDegraded    = 0;
+			$fReadFailed  = false;
+
+			if ($foundHealth === null) {
+				$fReadFailed = true;
+				$warnings[]  = sprintf('Fabric %s: health record could not be read from the database.', $fabric->name);
+			}
 
 			foreach ($fNodes as $node) {
 				$inMaint = $node->hostId > 0 && $this->maintenance->inMaintenance($node->hostId);
@@ -132,7 +164,16 @@ final class HealthEvaluator {
 					$fFailed++;
 				}
 
-				foreach ($this->nodes->ports($node->id) ?? [] as $port) {
+				$portsRead = $this->nodes->ports($node->id);
+
+				if ($portsRead === null) {
+					$fReadFailed = true;
+					$warnings[]  = sprintf('Fabric %s: port records for node %s could not be read from the database.', $fabric->name, $node->guid->text);
+
+					continue;
+				}
+
+				foreach ($portsRead as $port) {
 					$cond = $linkEval->evaluate($port->link);
 
 					if (!$inMaint && ($cond === LinkCondition::Degraded || $cond === LinkCondition::BelowBest)) {
@@ -142,9 +183,13 @@ final class HealthEvaluator {
 				}
 			}
 
-			$fabricStatus = 'pass';
+			$fabricStatus = $fReadFailed ? 'fail' : 'pass';
 
-			if ($fabric->enabled()) {
+			if ($fReadFailed) {
+				$hasFail = true;
+			}
+
+			if ($fabric->enabled() && !$fReadFailed) {
 				if ($discErr !== '' || ($success === 0 && Row::int($row, 'discovery_attempt') > 0)) {
 					$fabricStatus = 'fail';
 					$hasFail      = true;

@@ -572,13 +572,13 @@ msgstr "Фабрика %s: не удалось прочитать её запи�
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Фабрика %s: она ещё не была обнаружена. Сканирование запускается только с узла, привязанного к устройству Cacti, поэтому выполните один раз на основном опросчике команду \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\"."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Фабрика %s: ещё не обнаружена и ожидает первого автоматического опроса планировщика."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Фабрика %s: ни один узел не привязан к устройству Cacti, поэтому сканирование не запускается, а инвентарные данные не обновляются. Привяжите узел на странице «Управление Fabric» или выполните на основном опросчике команду \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\"."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Фабрика %s: ни один узел ещё не сопоставлен с устройством Cacti. Автоматические опросы продолжают обновлять инвентарь, но для получения запросов данных Fabric Port требуются сопоставленные устройства."
 
 #: lib/HealthPage.php
 #, php-format

@@ -572,13 +572,13 @@ msgstr "Fabric %s: inyandiko yayo y'ubuzima ntishobora gusomwa, bityo imiterere 
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: ntabwo iratahurwa. Isuzuma ritangirira gusa kuri nodi ihujwe n'igikoresho cya Cacti, bityo koresha \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" kuri poller y'ibanze rimwe."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: ntabwo iramenyekana kandi irategereje isuzuma ryikora rya mbere rya poller."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: nta nodi ihujwe n'igikoresho cya Cacti, bityo nta suzuma ritangira kandi urutonde rw'ibikoresho ntiruvugururwa. Huza nodi ku rupapuro rw'ubuyobozi bwa Fabric, cyangwa ukoreshe \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" kuri poller y'ibanze."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: nta node irahuzwa n'igikoresho cya Cacti. Isuzuma ryikora rikomeza kuvugurura urutonde, ariko ibikoresho byahujwe birakenewe kugira ngo byakire ibibazo by'amakuru ya Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format
