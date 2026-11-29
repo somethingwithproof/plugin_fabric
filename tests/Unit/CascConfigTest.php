@@ -34,6 +34,10 @@ beforeEach(function () {
 
 it('exports YAML and XML with vault keyfile and UFM credential secrets redacted', function () {
 	$GLOBALS['__fabric_db_rows'] = [
+		'FROM poller'               => [
+			['id' => 1, 'name' => 'Main Poller'],
+			['id' => 2, 'name' => 'Remote Poller'],
+		],
 		'FROM settings'             => [
 			['name' => 'fabric_tool_dir', 'value' => '/usr/sbin'],
 			['name' => 'fabric_vault_key_file', 'value' => '/etc/cacti/fabric-vault.key'],
@@ -103,6 +107,12 @@ it('rejects XXE DOCTYPE declarations in XML and inline secrets in YAML', functio
 });
 
 it('plans deterministic diffs and enforces confirmation hash on apply', function () {
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM poller' => [
+			['id' => 1, 'name' => 'Main Poller'],
+			['id' => 2, 'name' => 'Remote Poller'],
+		],
+	];
 	$clock   = new FixedClock(1800000000);
 	$service = new ConfigService(
 		new SettingsRepository(false),
@@ -128,4 +138,88 @@ it('plans deterministic diffs and enforces confirmation hash on apply', function
 	// Exact confirmation hash applies settings and fabric.
 	expect($service->apply($tree, $plan->id()))->toBe([])
 		->and($GLOBALS['__fabric_db_exec'])->not->toBeEmpty();
+});
+
+it('fails export and planning when database reads fail, while allowing empty installations', function () {
+	$clock   = new FixedClock(1800000000);
+	$service = new ConfigService(
+		new SettingsRepository(false),
+		new FabricRepository(false, $clock),
+		new CredentialRepository(false, $clock),
+		new ConfigRepository(false),
+	);
+
+	// Genuinely empty installation exports and plans cleanly.
+	$GLOBALS['__fabric_db_rows'] = [];
+	$emptyYaml                   = $service->export(ConfigCodec::YAML);
+	expect($emptyYaml)->toContain('schema_version: 1')
+		->and($service->plan(ConfigCodec::parse(ConfigCodec::YAML, $emptyYaml))->hasErrors())->toBeFalse();
+
+	// Failed inventory read fails export explicitly.
+	$GLOBALS['__fabric_db_rows'] = ['FROM plugin_fabric_fabric' => false];
+	expect(fn () => $service->export(ConfigCodec::YAML))->toThrow(ConfigException::class);
+
+	// Failed settings read fails export and refuses planning/apply.
+	$GLOBALS['__fabric_db_rows'] = ['FROM settings' => false];
+	expect(fn () => $service->export(ConfigCodec::YAML))->toThrow(ConfigException::class);
+
+	$tree = ConfigCodec::parse(ConfigCodec::YAML, "schema_version: 1\nsettings:\n  fabric_command_timeout: 60\n");
+	$plan = $service->plan($tree);
+	expect($plan->hasErrors())->toBeTrue()
+		->and($plan->errors[0])->toContain('Unable to read current Fabric settings')
+		->and($service->apply($tree, 'anyhash'))->not->toBeEmpty();
+
+	// Failed credentials read fails export explicitly.
+	$GLOBALS['__fabric_db_rows'] = ['FROM plugin_fabric_secret' => false];
+	expect(fn () => $service->export(ConfigCodec::YAML))->toThrow(ConfigException::class);
+
+	// Failed poller read refuses planning.
+	$GLOBALS['__fabric_db_rows'] = ['FROM poller' => false];
+	expect($service->plan($tree)->hasErrors())->toBeTrue();
+});
+
+it('rejects mistyped fabric fields, unregistered pollers, and duplicate diagnostics adapter ports', function () {
+	$clock   = new FixedClock(1800000000);
+	$service = new ConfigService(
+		new SettingsRepository(false),
+		new FabricRepository(false, $clock),
+		new CredentialRepository(false, $clock),
+		new ConfigRepository(false),
+	);
+
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM poller' => [['id' => 1, 'name' => 'Main Poller']],
+		'FROM plugin_fabric_fabric' => [[
+			'id' => 1, 'name' => 'existing-ib', 'backend' => 'diags', 'poller_id' => 1,
+			'sweep_interval' => 300, 'adapter' => 'mlx5_0', 'adapter_port' => 1, 'admin_state' => 'enabled',
+		]],
+	];
+
+	// Mistyped admin_state (boolean false) must be rejected, never defaulted to enabled.
+	$boolState = "schema_version: 1\nfabrics:\n  - name: bad-state\n    backend: diags\n    adapter: mlx5_1\n    adapter_port: 1\n    admin_state: false\n";
+	expect($service->validate(ConfigCodec::parse(ConfigCodec::YAML, $boolState)))->not->toBeEmpty();
+
+	// Mistyped poller_id (string '2') must be rejected, never defaulted to 1.
+	$strPoller = "schema_version: 1\nfabrics:\n  - name: bad-poller-type\n    backend: diags\n    poller_id: '2'\n    adapter: mlx5_1\n    adapter_port: 1\n";
+	expect($service->validate(ConfigCodec::parse(ConfigCodec::YAML, $strPoller)))->not->toBeEmpty();
+
+	// Unregistered poller_id 999 must be rejected.
+	$badPoller = "schema_version: 1\nfabrics:\n  - name: missing-poller\n    backend: diags\n    poller_id: 999\n    adapter: mlx5_1\n    adapter_port: 1\n";
+	$errs      = $service->validate(ConfigCodec::parse(ConfigCodec::YAML, $badPoller));
+	expect($errs)->not->toBeEmpty()
+		->and($errs[0])->toContain('not a registered Cacti poller');
+
+	// Duplicate diagnostics port against unchanged existing row is rejected.
+	$dupExisting = "schema_version: 1\nfabrics:\n  - name: clash-existing\n    backend: diags\n    poller_id: 1\n    adapter: mlx5_0\n    adapter_port: 1\n";
+	$dupErrs     = $service->validate(ConfigCodec::parse(ConfigCodec::YAML, $dupExisting));
+	expect($dupErrs)->not->toBeEmpty()
+		->and($dupErrs[0])->toContain('Duplicate diagnostics adapter port');
+
+	// Duplicate diagnostics port between two new fabrics in the document is rejected.
+	$dupDoc = "schema_version: 1\nfabrics:\n  - name: new-a\n    backend: diags\n    poller_id: 1\n    adapter: mlx5_2\n    adapter_port: 1\n  - name: new-b\n    backend: diags\n    poller_id: 1\n    adapter: mlx5_2\n    adapter_port: 1\n";
+	expect($service->validate(ConfigCodec::parse(ConfigCodec::YAML, $dupDoc)))->not->toBeEmpty();
+
+	// Multiple UFM fabrics on the same poller with disabled admin_state are valid.
+	$multiUfm = "schema_version: 1\nfabrics:\n  - name: ufm-a\n    backend: ufm\n    poller_id: 1\n    admin_state: disabled\n    ufm_url: 'https://ufm-a.example.org'\n  - name: ufm-b\n    backend: ufm\n    poller_id: 1\n    ufm_url: 'https://ufm-b.example.org'\n";
+	expect($service->validate(ConfigCodec::parse(ConfigCodec::YAML, $multiUfm)))->toBe([]);
 });

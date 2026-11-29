@@ -246,7 +246,7 @@ final class InventoryRepository {
 		foreach ($seen->ports as $port) {
 			$this->write(
 				'INSERT INTO plugin_fabric_port (node_id, port_number, port_guid, lid, remote_guid, remote_port, presence, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE port_guid = VALUES(port_guid), lid = VALUES(lid), remote_guid = VALUES(remote_guid), remote_port = VALUES(remote_port), presence = VALUES(presence), last_seen = VALUES(last_seen)',
-				[$nodeId, $port->number, $port->portGuid->text ?? '', $port->lid, $port->remote->node->text, $port->remote->port, Presence::Present->value, $now, $now],
+				[$nodeId, $port->number, $port->portGuid->text ?? '', $port->lid, $port->remote !== null ? $port->remote->node->text : '', $port->remote !== null ? $port->remote->port : 0, Presence::Present->value, $now, $now],
 			);
 		}
 	}
@@ -256,6 +256,10 @@ final class InventoryRepository {
 	 */
 	private function propose(Fabric $fabric, int $newId, TopologyNode $seen, array $vacated, int $now, InventoryResult $result): void {
 		foreach ($seen->ports as $port) {
+			if ($port->remote === null) {
+				continue;
+			}
+
 			$old = $vacated[$port->remote->key()] ?? null;
 
 			if ($old === null || $old->type !== $seen->type) {

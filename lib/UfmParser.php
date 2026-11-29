@@ -47,23 +47,90 @@ final class UfmParser {
 	];
 
 	/**
+	 * Check whether any port item in a UFM /resources/ports payload lacks an
+	 * explicit system_type or node_type field and would benefit from system
+	 * metadata resolution.
+	 *
+	 * @param array<array-key, mixed> $payload
+	 * @return bool
+	 */
+	public function needsSystemTypes(array $payload): bool {
+		$items = isset($payload['data']) && is_array($payload['data']) ? $payload['data'] : $payload;
+
+		if (!array_is_list($items)) {
+			return false;
+		}
+
+		foreach ($items as $item) {
+			if (is_array($item) && self::str($item, 'system_type') === '' && self::str($item, 'node_type') === '') {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Parse UFM /ufmRest/resources/systems response into a map of canonical
+	 * system GUID => NodeType.
+	 *
+	 * @param array<array-key, mixed> $payload
+	 * @return array<string, NodeType>
+	 */
+	public function parseSystemTypes(array $payload): array {
+		$items = isset($payload['data']) && is_array($payload['data']) ? $payload['data'] : $payload;
+
+		if (!array_is_list($items)) {
+			return [];
+		}
+
+		$types = [];
+
+		foreach ($items as $item) {
+			if (!is_array($item)) {
+				continue;
+			}
+
+			$rawGuid = self::str($item, 'guid');
+
+			if ($rawGuid === '') {
+				$rawGuid = self::str($item, 'system_guid');
+			}
+
+			if ($rawGuid === '') {
+				$rawGuid = self::str($item, 'name');
+			}
+
+			$guid = Guid::tryFromString($rawGuid);
+			$type = self::str($item, 'type');
+
+			if ($guid !== null && $type !== '') {
+				$types[$guid->text] = self::nodeType($type);
+			}
+		}
+
+		return $types;
+	}
+
+	/**
 	 * Parse UFM /ufmRest/resources/ports response (paged envelope or raw list)
 	 * into a Topology and LinkReport.
 	 *
 	 * @param array<array-key, mixed> $payload
+	 * @param array<string, NodeType> $systemTypes optional canonical system GUID => NodeType map
 	 *
 	 * @return array{topology: Topology, links: LinkReport}
 	 *
 	 * @throws ParseFailure
 	 */
-	public function parsePorts(array $payload): array {
+	public function parsePorts(array $payload, array $systemTypes = []): array {
 		$items = isset($payload['data']) && is_array($payload['data']) ? $payload['data'] : $payload;
 
 		if (!array_is_list($items)) {
 			throw ParseFailure::at(0, 'UFM ports payload is not a list');
 		}
 
-		/** @var array<string, array{guid: Guid, type: NodeType, desc: string, lid: int, ports: array<int, TopologyPort>, maxPort: int}> $nodes */
+		/** @var array<string, array{guid: Guid, sysimgGuid: Guid, type: NodeType, desc: string, lid: int, ports: array<int, TopologyPort>, maxPort: int}> $nodes */
 		$nodes   = [];
 		$records = [];
 
@@ -81,28 +148,50 @@ final class UfmParser {
 				continue;
 			}
 
-			$rawType  = self::str($item, 'system_type');
-			$nodeType = self::nodeType($rawType !== '' ? $rawType : self::str($item, 'tier'));
+			$rawType     = self::str($item, 'system_type');
+			$rawNodeType = self::str($item, 'node_type');
+
+			if ($rawType !== '') {
+				$nodeType = self::nodeType($rawType);
+			} elseif ($rawNodeType !== '') {
+				$nodeType = self::nodeType($rawNodeType);
+			} elseif (isset($systemTypes[$sysGuid->text])) {
+				$nodeType = $systemTypes[$sysGuid->text];
+			} else {
+				$nodeType = NodeType::Adapter;
+			}
+
 			$rawDesc  = self::str($item, 'system_name');
 			$desc     = self::cleanDesc($rawDesc !== '' ? $rawDesc : self::str($item, 'description'));
 			$lid      = max(0, self::int($item, 'lid'));
 			$portGuid = ($rawGuid !== '' ? Guid::tryFromString($rawGuid) : null) ?? $sysGuid;
 
-			if (!isset($nodes[$sysGuid->text])) {
-				$nodes[$sysGuid->text] = [
-					'guid'    => $sysGuid,
-					'type'    => $nodeType,
-					'desc'    => $desc,
-					'lid'     => $nodeType === NodeType::Switch ? $lid : 0,
-					'ports'   => [],
-					'maxPort' => 0,
+			// Switches group all ports under systemID; HCAs on a multi-HCA host
+			// can share systemID and port number 1, so key non-switch nodes by
+			// explicit node_guid when present, otherwise by their distinct guid.
+			if ($nodeType === NodeType::Switch) {
+				$nodeGuid = $sysGuid;
+			} else {
+				$rawNodeGuid = self::str($item, 'node_guid');
+				$nodeGuid    = ($rawNodeGuid !== '' ? Guid::tryFromString($rawNodeGuid) : null) ?? $portGuid;
+			}
+
+			if (!isset($nodes[$nodeGuid->text])) {
+				$nodes[$nodeGuid->text] = [
+					'guid'       => $nodeGuid,
+					'sysimgGuid' => $sysGuid,
+					'type'       => $nodeType,
+					'desc'       => $desc,
+					'lid'        => $nodeType === NodeType::Switch ? $lid : 0,
+					'ports'      => [],
+					'maxPort'    => 0,
 				];
 			}
 
-			$nodes[$sysGuid->text]['maxPort'] = max($nodes[$sysGuid->text]['maxPort'], $portNum);
+			$nodes[$nodeGuid->text]['maxPort'] = max($nodes[$nodeGuid->text]['maxPort'], $portNum);
 
 			$activeWidth = LinkWidth::fromText(self::str($item, 'active_width'));
-			$activeSpeed = LinkSpeed::fromName(self::str($item, 'active_speed'));
+			$activeSpeed = self::parseSpeed(self::str($item, 'active_speed'));
 			$bestWidth   = self::maxWidth($item['enabled_width'] ?? $item['supported_width'] ?? null);
 			$bestSpeed   = self::maxSpeed($item['enabled_speed'] ?? $item['supported_speed'] ?? null);
 			$logical     = LogicalState::fromText(self::str($item, 'logical_state'));
@@ -110,19 +199,17 @@ final class UfmParser {
 
 			$rawPeerGuid = self::str($item, 'peer_node_guid');
 			$peerGuid    = Guid::tryFromString($rawPeerGuid !== '' ? $rawPeerGuid : self::str($item, 'peer_guid'));
-			$peerPort = self::parsePeerPort($item);
-			$hasPeer  = $peerGuid !== null && $peerPort !== null;
+			$peerPort    = self::parsePeerPort($item);
+			$hasPeer     = $peerGuid !== null && $peerPort !== null;
 
-			if ($hasPeer) {
-				$nodes[$sysGuid->text]['ports'][$portNum] = new TopologyPort(
-					number: $portNum,
-					portGuid: $portGuid,
-					lid: $lid,
-					remote: new PortRef($peerGuid, $peerPort),
-					width: $activeWidth,
-					speed: $activeSpeed,
-				);
-			}
+			$nodes[$nodeGuid->text]['ports'][$portNum] = new TopologyPort(
+				number: $portNum,
+				portGuid: $portGuid,
+				lid: $lid,
+				remote: $hasPeer ? new PortRef($peerGuid, $peerPort) : null,
+				width: $activeWidth,
+				speed: $activeSpeed,
+			);
 
 			$records[] = new LinkRecord(
 				portGuid: $portGuid,
@@ -153,7 +240,7 @@ final class UfmParser {
 				portCount: $entry['maxPort'],
 				deviceId: 0,
 				vendorId: 0,
-				sysimgGuid: $entry['guid'],
+				sysimgGuid: $entry['sysimgGuid'],
 				port0Guid: $entry['type'] === NodeType::Switch ? $entry['guid'] : null,
 				description: $entry['desc'],
 				lid: $entry['lid'],
@@ -169,13 +256,14 @@ final class UfmParser {
 
 	/**
 	 * Parse UFM /ufmRest/monitoring/session/0/data response into per-port Counters
-	 * keyed by "<canonical_guid>:<port_number>".
+	 * keyed by "<canonical_node_guid>:<port_number>".
 	 *
 	 * @param array<array-key, mixed> $payload
+	 * @param array<string, string>   $portToNode optional map of "<port_guid>:<port>" or "<port_guid>" => canonical inventory node GUID
 	 *
 	 * @return array<string, Counters>
 	 */
-	public function parseSessionCounters(array $payload): array {
+	public function parseSessionCounters(array $payload, array $portToNode = []): array {
 		$out = [];
 
 		foreach ($payload as $bucket) {
@@ -216,7 +304,10 @@ final class UfmParser {
 				}
 
 				if ($vals !== []) {
-					$out[$ref->key()] = new Counters(
+					$mappedNode = $portToNode[$ref->key()] ?? $portToNode[$ref->node->text] ?? null;
+					$counterKey = $mappedNode !== null ? $mappedNode . ':' . $ref->port : $ref->key();
+
+					$out[$counterKey] = new Counters(
 						group: CounterGroup::Extended,
 						lid: 0,
 						port: $ref->port,
@@ -328,6 +419,48 @@ final class UfmParser {
 	}
 
 	/**
+	 * Decode a UFM per-lane speed string in either name form ("EDR", "HDR")
+	 * or rate form ("25.0 Gbps", "14.0 Gbps", "25.78125 Gbps").
+	 *
+	 * @param string $raw
+	 * @return ?LinkSpeed
+	 */
+	private static function parseSpeed(string $raw): ?LinkSpeed {
+		$trimmed = trim($raw);
+
+		if ($trimmed === '') {
+			return null;
+		}
+
+		$named = LinkSpeed::fromName($trimmed);
+
+		if ($named !== null) {
+			return $named;
+		}
+
+		$exact = LinkSpeed::fromRate($trimmed);
+
+		if ($exact !== null) {
+			return $exact;
+		}
+
+		$normalized = strtolower((string) preg_replace('/\s+/', ' ', $trimmed));
+
+		return match ($normalized) {
+			'2.5 gbps'                  => LinkSpeed::Sdr,
+			'5 gbps', '5.0 gbps'        => LinkSpeed::Ddr,
+			'10 gbps', '10.0 gbps'      => LinkSpeed::Qdr,
+			'10.3125 gbps', 'fdr10'     => LinkSpeed::Fdr10,
+			'14 gbps', '14.0 gbps'      => LinkSpeed::Fdr,
+			'25 gbps', '25.0 gbps'      => LinkSpeed::Edr,
+			'50 gbps', '50.0 gbps'      => LinkSpeed::Hdr,
+			'100 gbps', '100.0 gbps'    => LinkSpeed::Ndr,
+			'200 gbps', '200.0 gbps'    => LinkSpeed::Xdr,
+			default                     => null,
+		};
+	}
+
+	/**
 	 * Max speed.
 	 *
 	 * @param mixed $raw
@@ -335,13 +468,13 @@ final class UfmParser {
 	 */
 	private static function maxSpeed(mixed $raw): ?LinkSpeed {
 		if (!is_array($raw)) {
-			return is_string($raw) ? LinkSpeed::fromName($raw) : null;
+			return is_string($raw) ? self::parseSpeed($raw) : null;
 		}
 
 		$best = null;
 
 		foreach ($raw as $entry) {
-			$s = is_string($entry) ? LinkSpeed::fromName($entry) : null;
+			$s = is_string($entry) ? self::parseSpeed($entry) : null;
 
 			if ($s !== null && ($best === null || $s->rank() > $best->rank())) {
 				$best = $s;

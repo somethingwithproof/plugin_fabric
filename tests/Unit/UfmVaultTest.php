@@ -192,3 +192,150 @@ it('normalizes SPKI SHA-256 pins in base64 and hex forms and rejects invalid pin
 		->and(UfmSocketTransport::normalizeSpkiPin('sha256/not-valid'))->toBeNull()
 		->and(UfmSocketTransport::normalizeSpkiPin('short'))->toBeNull();
 });
+
+it('handles UFM multi-HCA nodes, systems metadata, rate-form speeds, disconnected ports, and port-to-node counter mapping', function () {
+	$parser = new UfmParser();
+
+	// 1. Multi-HCA host sharing systemID and port number 1 keeps both HCAs.
+	// 2. Switch port with numeric tier=3 and no system_type resolves via systems metadata, never tier.
+	// 3. Rate-form speeds ("25.0 Gbps", "14.0 Gbps") decode for LinkStateEvaluator.
+	// 4. Disconnected adapter port retains TopologyPort identity with null remote.
+	$systemTypes = $parser->parseSystemTypes([
+		'data' => [
+			['guid' => '0002c90300a00099', 'type' => 'switch'],
+			['guid' => '0002c90300f00001', 'type' => 'host'],
+		],
+	]);
+
+	$portsPayload = [
+		'data' => [
+			[
+				'systemID'       => '0002c90300a00099',
+				'guid'           => '0002c90300a00099',
+				'tier'           => 3,
+				'system_name'    => 'core-sw-01',
+				'number'         => 1,
+				'lid'            => 10,
+				'logical_state'  => 'Active',
+				'physical_state' => 'LinkUp',
+				'active_width'   => '4x',
+				'active_speed'   => '14.0 Gbps',
+				'enabled_width'  => ['1x', '2x', '4x'],
+				'enabled_speed'  => ['14.0 Gbps', '25.0 Gbps'],
+				'peer_node_guid' => '0002c90300b00001',
+				'peer'           => '0002c90300b00001_1',
+			],
+			[
+				'systemID'       => '0002c90300f00001',
+				'guid'           => '0002c90300b00001',
+				'system_type'    => 'host',
+				'system_name'    => 'gpu-node-01',
+				'number'         => 1,
+				'lid'            => 20,
+				'logical_state'  => 'Active',
+				'physical_state' => 'LinkUp',
+				'active_width'   => '4x',
+				'active_speed'   => '25.0 Gbps',
+				'enabled_width'  => ['4x'],
+				'enabled_speed'  => ['14.0 Gbps', '25.0 Gbps'],
+				'peer_node_guid' => '0002c90300a00099',
+				'peer'           => '0002c90300a00099_1',
+			],
+			[
+				'systemID'       => '0002c90300f00001',
+				'guid'           => '0002c90300b00002',
+				'system_type'    => 'host',
+				'system_name'    => 'gpu-node-01',
+				'number'         => 1,
+				'lid'            => 0,
+				'logical_state'  => 'Down',
+				'physical_state' => 'Polling',
+				'active_width'   => null,
+				'active_speed'   => null,
+				'enabled_width'  => ['4x'],
+				'enabled_speed'  => ['25.0 Gbps'],
+				'peer_node_guid' => 'N/A',
+				'peer'           => 'N/A',
+			],
+		],
+	];
+
+	expect($parser->needsSystemTypes($portsPayload))->toBeTrue();
+
+	$parsed = $parser->parsePorts($portsPayload, $systemTypes);
+	$nodes  = $parsed['topology']->nodes;
+	$eval   = new LinkStateEvaluator();
+
+	expect($nodes)->toHaveKey('0x0002c90300a00099')
+		->and($nodes['0x0002c90300a00099']->type)->toBe(NodeType::Switch)
+		->and($nodes)->toHaveKey('0x0002c90300b00001')
+		->and($nodes)->toHaveKey('0x0002c90300b00002')
+		->and($nodes['0x0002c90300b00001']->sysimgGuid?->text)->toBe('0x0002c90300f00001')
+		->and($nodes['0x0002c90300b00002']->sysimgGuid?->text)->toBe('0x0002c90300f00001')
+		->and($nodes['0x0002c90300b00002']->ports)->toHaveKey(1)
+		->and($nodes['0x0002c90300b00002']->ports[1]->portGuid?->text)->toBe('0x0002c90300b00002')
+		->and($nodes['0x0002c90300b00002']->ports[1]->remote)->toBeNull();
+
+	// Rate-form active/enabled speeds evaluate as Degraded (14.0 < 25.0) and Up (25.0 == 25.0), not Unknown.
+	expect($eval->evaluate($parsed['links']->records[0]->link))->toBe(LinkCondition::Degraded)
+		->and($eval->evaluate($parsed['links']->records[1]->link))->toBe(LinkCondition::Up)
+		->and($eval->evaluate($parsed['links']->records[2]->link))->toBe(LinkCondition::Down);
+
+	// Disconnected adapter port retains port_guid on inventory import so LinkStateRepository matches its Down record.
+	$GLOBALS['__fabric_db_exec']   = [];
+	$GLOBALS['__fabric_db_fail']   = [];
+	$GLOBALS['__fabric_in_tx']     = [];
+	$GLOBALS['__fabric_insert_id'] = 0;
+	$clock                         = new Somethingwithproof\Fabric\FixedClock(1800000000);
+	$fabric                        = new Somethingwithproof\Fabric\Fabric(1, 'ufm0', Somethingwithproof\Fabric\Backend::Ufm, 1, 300, '', 0, Somethingwithproof\Fabric\AdminState::Enabled, 'https://ufm.example.org');
+
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM plugin_fabric_node WHERE fabric_id' => [],
+	];
+	$inv = (new Somethingwithproof\Fabric\InventoryRepository(false, $clock))->import($fabric, $parsed['topology']);
+	expect($inv)->not->toBeNull()
+		->and($inv?->added)->toBe(3);
+
+	$portInserts = array_values(array_filter($GLOBALS['__fabric_db_exec'], static fn (array $q): bool => str_contains($q['sql'], 'INSERT INTO plugin_fabric_port')));
+	$downPortRow = array_values(array_filter($portInserts, static fn (array $q): bool => ($q['params'][2] ?? '') === '0x0002c90300b00002'));
+	expect($downPortRow)->toHaveCount(1)
+		->and($downPortRow[0]['params'][4])->toBe('')
+		->and($downPortRow[0]['params'][5])->toBe(0);
+
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM plugin_fabric_node WHERE fabric_id' => [
+			['id' => 1, 'fabric_id' => 1, 'guid' => '0x0002c90300a00099', 'node_type' => 'switch', 'port_count' => 1, 'port0_guid' => '0x0002c90300a00099', 'presence' => 'present', 'identity' => 'ok', 'revision' => 1],
+			['id' => 2, 'fabric_id' => 1, 'guid' => '0x0002c90300b00001', 'node_type' => 'ca', 'port_count' => 1, 'port0_guid' => '', 'presence' => 'present', 'identity' => 'ok', 'revision' => 1],
+			['id' => 3, 'fabric_id' => 1, 'guid' => '0x0002c90300b00002', 'node_type' => 'ca', 'port_count' => 1, 'port0_guid' => '', 'presence' => 'present', 'identity' => 'ok', 'revision' => 1],
+		],
+		'FROM plugin_fabric_port' => [
+			['node_id' => 2, 'port_number' => 1, 'port_guid' => '0x0002c90300b00001', 'presence' => 'present'],
+			['node_id' => 3, 'port_number' => 1, 'port_guid' => '0x0002c90300b00002', 'presence' => 'present'],
+		],
+	];
+	$unmatched = (new Somethingwithproof\Fabric\LinkStateRepository(false, $clock))->import($fabric, $parsed['links']);
+	expect($unmatched)->toBe(0);
+
+	// Port-to-node counter normalization resolves distinct port GUIDs to inventory node GUIDs.
+	$sessionPayload = [
+		'2026-11-27 00:00:00' => [
+			'Ports' => [
+				'0002c90300b00099_2' => [
+					'statistics' => ['Infiniband_MBOut' => 42],
+				],
+				'0002c90300a00099_1' => [
+					'statistics' => ['Infiniband_MBOut' => 99],
+				],
+			],
+		],
+	];
+
+	$counters = $parser->parseSessionCounters($sessionPayload, [
+		'0x0002c90300b00099:2' => '0x0002c90300f00001',
+	]);
+
+	expect($counters)->toHaveKey('0x0002c90300f00001:2')
+		->and($counters['0x0002c90300f00001:2']->port)->toBe(2)
+		->and($counters['0x0002c90300f00001:2']->values['PortXmitData'])->toBe('42')
+		->and($counters)->toHaveKey('0x0002c90300a00099:1');
+});

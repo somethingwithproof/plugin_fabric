@@ -347,3 +347,169 @@ it('registers decoupled doctor_register_debug_info and api_register_resources ho
 		->and(array_intersect($vaultTables, $stateTables))->toBe([])
 		->and($allSchema)->toEqualCanonicalizing(array_keys(Schema::tables()));
 });
+
+it('fails HealthEvaluator and DoctorProvider when repository reads fail, while keeping empty tables passing', function () {
+	$clock = new FixedClock(1800000000);
+	$maint = new class implements DeviceMaintenance {
+		public function inMaintenance(int $hostId): bool {
+			return false;
+		}
+	};
+	$eval = new HealthEvaluator(
+		new FabricRepository(false, $clock),
+		new NodeRepository(false),
+		new FabricHealthRepository(false),
+		new NodeSweepRepository(false),
+		new RelinkRepository(false, $clock),
+		new SampleRepository(false),
+		$clock,
+		$maint,
+		Settings::fromRow([]),
+		new Schema(false),
+	);
+
+	// Genuine empty inventory passes.
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM settings' => [['value' => (string) Schema::VERSION]],
+	];
+	expect($eval->evaluate()['status'])->toBe('pass');
+
+	// Failed fabric inventory read reports fail, never pass.
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM settings'             => [['value' => (string) Schema::VERSION]],
+		'FROM plugin_fabric_fabric' => false,
+	];
+	$report = $eval->evaluate();
+	expect($report['status'])->toBe('fail')
+		->and($report['warnings'])->toContain('Fabric inventory could not be read from the database.');
+
+	$checks = (new DoctorProvider($eval))->checks();
+	$fresh  = array_values(array_filter($checks, static fn (array $c): bool => $c['id'] === 'fabric.poller_freshness'))[0];
+	expect($fresh['status'])->toBe('fail');
+
+	// Failed health record or port read on an existing fabric reports fail.
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM settings'                 => [['value' => (string) Schema::VERSION]],
+		'FROM plugin_fabric_fabric'     => [[
+			'id' => 1, 'name' => 'ib0', 'backend' => 'diags', 'poller_id' => 1,
+			'sweep_interval' => 300, 'adapter' => 'mlx5_0', 'adapter_port' => 1, 'admin_state' => 'enabled',
+		]],
+		'FROM plugin_fabric_health'     => false,
+		'FROM plugin_fabric_node '      => [],
+		'FROM plugin_fabric_node_sweep' => [],
+		'FROM plugin_fabric_relink'     => [],
+	];
+	$healthFail = $eval->evaluate();
+	expect($healthFail['status'])->toBe('fail')
+		->and($healthFail['fabrics'][0]['status'])->toBe('fail');
+});
+
+it('restricts Admin callbacks in abilities and API hooks to the Fabric Admin realm and passes exec_background a string', function () {
+	// RealmRepository::adminRealmIds() returns only realms containing fabric_admin.php.
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM plugin_realms' => [
+			['id' => 1, 'file' => 'fabric_operator.php'],
+			['id' => 2, 'file' => 'fabric.php'],
+			['id' => 3, 'file' => 'fabric_admin.php,fabric_health.php'],
+		],
+	];
+	$realms = new Somethingwithproof\Fabric\RealmRepository(false);
+	expect($realms->viewRealmIds())->toBe([101, 102, 103])
+		->and($realms->adminRealmIds())->toBe([103]);
+
+	if (!function_exists('is_realm_allowed')) {
+		function is_realm_allowed(int $realm, int $user = 0): bool {
+			return in_array($realm, $GLOBALS['__fabric_user_realms'][$user] ?? [], true);
+		}
+	}
+
+	if (!function_exists('is_device_allowed')) {
+		function is_device_allowed(int $hostId, int $user = 0): bool {
+			return in_array($hostId, $GLOBALS['__fabric_user_hosts'][$user] ?? [], true);
+		}
+	}
+
+	// User 5 has View realm only (102); user 9 has Admin realm (103).
+	$GLOBALS['__fabric_user_realms'] = [5 => [102], 9 => [103]];
+	$GLOBALS['__fabric_user_hosts']  = [5 => [42], 9 => []];
+
+	expect(fabric_user_view_allowed(5))->toBeTrue()
+		->and(fabric_user_admin_allowed(5))->toBeFalse()
+		->and(fabric_user_admin_allowed(9))->toBeTrue();
+
+	// Unmapped degraded node must be hidden from View-only user 5 and visible to Admin user 9
+	// across BOTH fabric_abilities_register and fabric_api_register_resources.
+	$now                         = 1800000000;
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM plugin_realms'        => [
+			['id' => 2, 'file' => 'fabric.php'],
+			['id' => 3, 'file' => 'fabric_admin.php,fabric_health.php'],
+		],
+		'FROM settings'             => [['value' => (string) Schema::VERSION]],
+		'FROM plugin_fabric_fabric' => [[
+			'id' => 1, 'name' => 'ib0', 'backend' => 'diags', 'poller_id' => 1,
+			'sweep_interval' => 300, 'adapter' => 'mlx5_0', 'adapter_port' => 1, 'admin_state' => 'enabled',
+		]],
+		'FROM plugin_fabric_node'   => [[
+			'id' => 10, 'fabric_id' => 1, 'guid' => '0x0002c90300a00000', 'node_type' => 'switch',
+			'port_count' => 36, 'host_id' => 0, 'presence' => 'present', 'identity' => 'ok', 'description' => 'unmapped-sw',
+		]],
+		'FROM plugin_fabric_port'   => [[
+			'node_id' => 10, 'port_number' => 1, 'presence' => 'present',
+			'logical_state' => 'active', 'phys_state' => 'linkup',
+			'active_width' => 1, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1,
+		]],
+		'FROM plugin_fabric_sample' => [],
+	];
+
+	$registrar = new class {
+		/** @var array<string, array<string, mixed>> */
+		public array $abilities = [];
+
+		public function registerCategory(string $id, string $label): void {
+		}
+
+		/** @param array<string, mixed> $def */
+		public function register(string $id, array $def): void {
+			$this->abilities[$id] = $def;
+		}
+	};
+	fabric_abilities_register($registrar);
+
+	$viewPorts  = ($registrar->abilities['fabric-list-port-errors']['execute'])(5, new stdClass())['ports'];
+	$adminPorts = ($registrar->abilities['fabric-list-port-errors']['execute'])(9, new stdClass())['ports'];
+	expect($viewPorts)->toBe([])
+		->and($adminPorts)->toHaveCount(1)
+		->and($adminPorts[0]['nodeDescription'])->toBe('unmapped-sw');
+
+	$resources = fabric_api_register_resources([]);
+	$apiView   = ($resources[1]['handlers']['list'])(['user_id' => 5]);
+	$apiAdmin  = ($resources[1]['handlers']['list'])(['user_id' => 9]);
+	expect($apiView)->toBe([])
+		->and($apiAdmin)->toHaveCount(1);
+
+	// fabric_poller_bottom() passes a string argument list (never an array) to exec_background().
+	if (!function_exists('exec_background')) {
+		function exec_background(string $filename, string $args = '', string $redirect_args = ''): void {
+			$GLOBALS['__fabric_exec_bg'][] = ['bin' => $filename, 'args' => $args];
+		}
+	}
+
+	$GLOBALS['__fabric_exec_bg']             = [];
+	$GLOBALS['__fabric_options']['path_php_binary'] = PHP_BINARY;
+	$GLOBALS['__fabric_db_rows']             = [
+		'FROM settings'             => [['value' => (string) Schema::VERSION]],
+		'FROM plugin_fabric_fabric' => [[
+			'id' => 7, 'name' => 'ib-due', 'backend' => 'diags', 'poller_id' => 1,
+			'sweep_interval' => 300, 'adapter' => 'mlx5_0', 'adapter_port' => 1, 'admin_state' => 'enabled',
+		]],
+		'FROM plugin_fabric_health' => [],
+	];
+
+	fabric_poller_bottom();
+
+	expect($GLOBALS['__fabric_exec_bg'])->toHaveCount(1)
+		->and($GLOBALS['__fabric_exec_bg'][0]['args'])->toBeString()
+		->and($GLOBALS['__fabric_exec_bg'][0]['args'])->toContain('poller_fabric.php')
+		->and($GLOBALS['__fabric_exec_bg'][0]['args'])->toContain('--fabric=7');
+});

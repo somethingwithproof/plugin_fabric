@@ -79,6 +79,20 @@ final class UfmClient {
 	}
 
 	/**
+	 * Fetch system metadata from the read-only UFM systems resource to resolve
+	 * node types when port entries omit system_type.
+	 *
+	 * @return array<array-key, mixed>
+	 *
+	 * @throws UfmTransportError
+	 */
+	public function fetchSystems(float $deadline): array {
+		$path = $this->authType === CredentialRepository::AUTH_TOKEN ? '/ufmRestV3/resources/systems' : self::PATH_SYSTEMS;
+
+		return $this->getJson($path, [], $deadline);
+	}
+
+	/**
 	 * Fetch all port counters from UFM default monitoring session 0 (no server-side session created).
 	 *
 	 * @return array<array-key, mixed>

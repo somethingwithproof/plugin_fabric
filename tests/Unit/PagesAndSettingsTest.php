@@ -298,7 +298,6 @@ it('renders HealthPage with objects, warnings, sweep failures, and error states'
 		new DeviceAccess(static fn (int $h): bool => true),
 		$templates,
 		true,
-		'/var/www/cacti',
 		false,
 	);
 
@@ -310,7 +309,19 @@ it('renders HealthPage with objects, warnings, sweep failures, and error states'
 		->and($html)->toContain('iblinkinfo lines could not be read')
 		->and($html)->toContain('reinstall_templates')
 		->and($html)->toContain('30 / 6 / 0')
-		->and($html)->toContain('partial');
+		->and($html)->toContain('partial')
+		->and($html)->not->toContain('no sweep starts')
+		->and($html)->toContain('Automatic sweeps still refresh inventory');
+
+	// Undiscovered enabled fabric describes waiting for automatic sweep rather than manual command.
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_health'] = [[
+		'fabric_id' => 1, 'discovery_attempt' => 0, 'discovery_success' => 0,
+	]];
+	ob_start();
+	$page->render();
+	$undiscoveredHtml = (string) ob_get_clean();
+	expect($undiscoveredHtml)->toContain('waiting for its first automatic poller sweep')
+		->and($undiscoveredHtml)->not->toContain('Sweeps start only from a node mapped');
 
 	// DB failure path.
 	$GLOBALS['__fabric_db_rows'] = ['FROM plugin_fabric_fabric' => false];

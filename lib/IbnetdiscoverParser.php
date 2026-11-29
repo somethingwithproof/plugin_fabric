@@ -246,6 +246,10 @@ final class IbnetdiscoverParser {
 			}
 
 			foreach ($node->ports as $port) {
+				if ($port->remote === null) {
+					continue;
+				}
+
 				$remoteGuid = $port->remote->node->text;
 
 				if (isset($dupSet[$remoteGuid])) {
@@ -255,7 +259,7 @@ final class IbnetdiscoverParser {
 				$peer = $nodes[$remoteGuid] ?? null;
 				$back = $peer?->ports[$port->remote->port] ?? null;
 
-				if ($peer === null || self::letter($peer->type) !== ($types[$remoteGuid] ?? '') || $back === null || $back->remote->node->text !== $guid || $back->remote->port !== $port->number) {
+				if ($peer === null || self::letter($peer->type) !== ($types[$remoteGuid] ?? '') || $back === null || $back->remote === null || $back->remote->node->text !== $guid || $back->remote->port !== $port->number) {
 					throw ParseFailure::at(0, 'a link is not printed from both ends');
 				}
 			}

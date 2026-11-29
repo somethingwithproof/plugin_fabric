@@ -81,8 +81,18 @@ final class UfmSweep {
 			$limit  = $this->deadline ?? (microtime(true) + $this->settings->commandTimeout);
 
 			try {
-				$rawPorts = $client->fetchPorts($limit);
-				$parsed   = $parser->parsePorts($rawPorts);
+				$rawPorts    = $client->fetchPorts($limit);
+				$systemTypes = [];
+
+				if ($parser->needsSystemTypes($rawPorts)) {
+					try {
+						$systemTypes = $parser->parseSystemTypes($client->fetchSystems($limit));
+					} catch (UfmTransportError $e) {
+						Log::warning(sprintf('Fabric %d: UFM systems metadata unavailable: %s', $fabric->id, $e->getMessage()));
+					}
+				}
+
+				$parsed   = $parser->parsePorts($rawPorts, $systemTypes);
 				$imported = (new InventoryRepository($this->connection, $this->clock))->import($fabric, $parsed['topology'], $owned);
 
 				if ($imported === null) {
@@ -134,20 +144,40 @@ final class UfmSweep {
 	 * @return int
 	 */
 	private function sweepCounters(Fabric $fabric, UfmClient $client, UfmParser $parser, float $limit): int {
-		try {
-			$raw      = $client->fetchSessionCounters($limit);
-			$counters = $parser->parseSessionCounters($raw);
-		} catch (UfmTransportError $e) {
-			Log::warning(sprintf('Fabric %d: UFM session counters failed: %s', $fabric->id, $e->getMessage()));
+		$nodeRepo    = new NodeRepository($this->connection);
+		$nodes       = $nodeRepo->forFabric($fabric->id);
+		$portsByNode = $nodeRepo->portsForFabric($fabric->id);
+		$samples     = new SampleRepository($this->connection);
+		$sweeps      = new NodeSweepRepository($this->connection);
 
+		if ($nodes === null || $portsByNode === null) {
 			return 0;
 		}
 
-		$nodes   = (new NodeRepository($this->connection))->forFabric($fabric->id);
-		$samples = new SampleRepository($this->connection);
-		$sweeps  = new NodeSweepRepository($this->connection);
+		$portToNode = [];
 
-		if ($nodes === null) {
+		foreach ($nodes as $node) {
+			if ($node->port0Guid !== null) {
+				$portToNode[$node->port0Guid->text] = $node->guid->text;
+			}
+
+			foreach ($portsByNode[$node->id] ?? [] as $port) {
+				if ($port->portGuid !== null) {
+					$portToNode[$port->portGuid->text . ':' . $port->number] = $node->guid->text;
+
+					if ($node->type === NodeType::Switch || !isset($portToNode[$port->portGuid->text])) {
+						$portToNode[$port->portGuid->text] = $node->guid->text;
+					}
+				}
+			}
+		}
+
+		try {
+			$raw      = $client->fetchSessionCounters($limit);
+			$counters = $parser->parseSessionCounters($raw, $portToNode);
+		} catch (UfmTransportError $e) {
+			Log::warning(sprintf('Fabric %d: UFM session counters failed: %s', $fabric->id, $e->getMessage()));
+
 			return 0;
 		}
 

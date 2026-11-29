@@ -283,13 +283,47 @@ it('validates UfmSocketTransport inputs, SPKI verification, and HTTP framing hel
 	$endpoint  = UfmEndpoint::parse('https://ufm.example.org');
 	assert($endpoint !== null);
 
-	// Reject bad path, bad SPKI pin, missing CA file, bad query, bad header, expired deadline.
+	// Reject bad path, dot-segment path, bad SPKI pin, missing CA file, bad query, bad header, expired deadline.
 	expect(fn () => $transport->get($endpoint, '/bad path', [], [], microtime(true) + 5.0))->toThrow(UfmTransportError::class)
+		->and(fn () => $transport->get($endpoint, '/ufmRest/../etc', [], [], microtime(true) + 5.0))->toThrow(UfmTransportError::class)
+		->and(UfmEndpoint::parse('https://ufm.example.org/a/../b'))->toBeNull()
 		->and(fn () => $transport->get($endpoint, '/ufmRest/ok', [], [], microtime(true) + 5.0, null, 'bad-pin'))->toThrow(UfmTransportError::class)
 		->and(fn () => $transport->get($endpoint, '/ufmRest/ok', [], [], microtime(true) + 5.0, '/nonexistent/ca.pem'))->toThrow(UfmTransportError::class)
 		->and(fn () => $transport->get($endpoint, '/ufmRest/ok', ['bad-key!' => '1'], [], microtime(true) + 5.0))->toThrow(UfmTransportError::class)
 		->and(fn () => $transport->get($endpoint, '/ufmRest/ok', [], ['X-Test' => "bad\r\nInject: 1"], microtime(true) + 5.0))->toThrow(UfmTransportError::class)
 		->and(fn () => $transport->get($endpoint, '/ufmRest/ok', [], [], microtime(true) - 1.0))->toThrow(UfmTransportError::class);
+
+	// Reject non-PEM CA bundle and verify private CA snapshot helper permissions and content.
+	$scratch = new Somethingwithproof\Fabric\Tests\Scratch();
+
+	try {
+		$dir = (string) realpath($scratch->dir);
+		chmod($dir, 0700);
+		$scratch->file('bad-ca.pem', 'not a certificate', 0600);
+		expect(fn () => $transport->get($endpoint, '/ufmRest/ok', [], [], microtime(true) + 5.0, $dir . '/bad-ca.pem'))
+			->toThrow(UfmTransportError::class);
+	} finally {
+		$scratch->remove();
+	}
+
+	$writeSnapshot = new ReflectionMethod(UfmSocketTransport::class, 'writeCaSnapshot');
+	$pemSample     = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n";
+	/** @var array{dir: string, file: string} $snap */
+	$snap = $writeSnapshot->invoke(null, $pemSample);
+
+	try {
+		expect(file_get_contents($snap['file']))->toBe($pemSample)
+			->and((fileperms($snap['dir']) & 0777))->toBe(0700)
+			->and((fileperms($snap['file']) & 0777))->toBe(0600);
+	} finally {
+		@unlink($snap['file']);
+		@rmdir($snap['dir']);
+	}
+
+	// Verify deadline enforcement in resolveAddresses() and connectTcp().
+	$resolve = new ReflectionMethod(UfmSocketTransport::class, 'resolveAddresses');
+	expect($resolve->invoke($transport, '127.0.0.1', microtime(true) + 5.0))->toBe(['127.0.0.1'])
+		->and(fn () => $resolve->invoke($transport, '127.0.0.1', microtime(true) - 1.0))->toThrow(UfmTransportError::class);
 
 	// Verify real OpenSSL SPKI pin matching and mismatch.
 	$key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
@@ -327,4 +361,83 @@ it('validates UfmSocketTransport inputs, SPKI verification, and HTTP framing hel
 		->and($classify->invoke(null, 'Connection timed out'))->toBe('connect timed out')
 		->and($classify->invoke(null, 'Connection refused'))->toBe('connection refused')
 		->and($classify->invoke(null, 'other error'))->toBe('connect failed');
+});
+
+it('routes UFM nodes away from diagnostics tools in Sweep::forDevice()', function () {
+	$now   = 1800000000;
+	$clock = new FixedClock($now);
+	$key   = VaultKey::fromBytes(random_bytes(32));
+	$vault = new Vault($key);
+	$entry = $vault->encrypt(new Secret('ufm-tok'), 3, CredentialRepository::PURPOSE);
+
+	$runner = new class implements Somethingwithproof\Fabric\ProcessRunner {
+		public int $calls = 0;
+
+		public function run(Somethingwithproof\Fabric\Command $command, float $timeout, int $maxBytes): Somethingwithproof\Fabric\ProcessResult {
+			$this->calls++;
+
+			return new Somethingwithproof\Fabric\ProcessResult(0, '', '', false, false, false, 0.01);
+		}
+	};
+
+	$stub = new class implements UfmHttpTransport {
+		public int $calls = 0;
+
+		public function get(UfmEndpoint $endpoint, string $path, array $query, array $headers, float $deadline, ?string $caFile = null, ?string $spkiPin = null): UfmHttpResponse {
+			$this->calls++;
+
+			if (str_ends_with($path, '/resources/ports')) {
+				return new UfmHttpResponse(200, [], (string) json_encode([
+					'data' => [[
+						'systemID' => '0002c90300a00000', 'guid' => '0002c90300a00000', 'system_type' => 'switch',
+						'system_name' => 'sw01', 'number' => 1, 'lid' => 5, 'logical_state' => 'Active',
+						'physical_state' => 'LinkUp', 'active_width' => '4x', 'active_speed' => 'EDR',
+						'enabled_width' => ['4x'], 'enabled_speed' => ['EDR'],
+						'peer_node_guid' => '0002c90300b00010', 'peer' => '0002c90300b00010_1',
+					]],
+				]));
+			}
+
+			return new UfmHttpResponse(200, [], (string) json_encode([
+				'2026-11-27 00:00:00' => [
+					'Ports' => [
+						'0002c90300a00000_1' => ['statistics' => ['Infiniband_MBOut' => 100]],
+					],
+				],
+			]));
+		}
+	};
+
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM plugin_fabric_node WHERE host_id' => [[
+			'id' => 10, 'fabric_id' => 1, 'guid' => '0x0002c90300a00000', 'node_type' => 'switch',
+			'port_count' => 1, 'device_id' => 1, 'vendor_id' => 2, 'sysimg_guid' => '0x0002c90300a00000',
+			'description' => 'sw01', 'lid' => 5, 'host_id' => 42, 'presence' => 'present', 'identity' => 'ok', 'revision' => 1,
+		]],
+		'FROM plugin_fabric_fabric' => [[
+			'id' => 1, 'name' => 'ufm0', 'backend' => 'ufm', 'poller_id' => 1, 'sweep_interval' => 300,
+			'adapter' => null, 'adapter_port' => 0, 'admin_state' => 'enabled',
+			'ufm_url' => 'https://ufm.example.org', 'ufm_ca_file' => '', 'ufm_spki_pin' => '', 'ufm_credential_id' => 3,
+		]],
+		'FROM plugin_fabric_secret' => [[
+			'id' => 3, 'name' => 'ufm-cred', 'auth_type' => 'token', 'username' => '',
+			'nonce' => $entry->nonce, 'ciphertext' => $entry->ciphertext, 'tag' => $entry->tag, 'key_id' => $entry->keyId,
+		]],
+		'FROM plugin_fabric_claim' => [['c' => 1]],
+		'FROM plugin_fabric_health' => [['discovery_attempt' => 0]],
+		'FROM plugin_fabric_node WHERE fabric_id' => [[
+			'id' => 10, 'fabric_id' => 1, 'guid' => '0x0002c90300a00000', 'node_type' => 'switch',
+			'port_count' => 1, 'device_id' => 1, 'vendor_id' => 2, 'sysimg_guid' => '0x0002c90300a00000',
+			'description' => 'sw01', 'lid' => 5, 'host_id' => 42, 'presence' => 'present', 'identity' => 'ok', 'revision' => 1,
+		]],
+		'FROM plugin_fabric_port'   => [],
+		'FROM plugin_fabric_sample' => [],
+	];
+
+	$sweep = new Somethingwithproof\Fabric\Sweep(false, $clock, $runner, Settings::fromRow([]), 1, true, 0, null, $stub, $vault);
+	$swept = $sweep->forDevice(42);
+
+	expect($runner->calls)->toBe(0)
+		->and($stub->calls)->toBe(2)
+		->and($swept)->toBe(1);
 });

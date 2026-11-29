@@ -50,6 +50,7 @@ it('migrates cleanly from main schema version 2 to version 3 and is idempotent',
 		->and(array_filter($sqls, static fn (string $s): bool => str_contains($s, 'ADD COLUMN `ufm_spki_pin`')))->not->toBeEmpty()
 		->and(array_filter($sqls, static fn (string $s): bool => str_contains($s, 'ADD COLUMN `ufm_credential_id`')))->not->toBeEmpty()
 		->and(array_filter($sqls, static fn (string $s): bool => str_contains($s, 'MODIFY COLUMN `adapter`')))->not->toBeEmpty()
+		->and(array_filter($sqls, static fn (string $s): bool => str_contains($s, "SET `adapter` = NULL WHERE `backend` = 'ufm'")))->not->toBeEmpty()
 		->and($GLOBALS['__fabric_created_tables'])->toBe([['fabric', 'plugin_fabric_secret']])
 		->and(array_filter($sqls, static fn (string $s): bool => str_contains($s, 'REPLACE INTO settings')))->not->toBeEmpty();
 
