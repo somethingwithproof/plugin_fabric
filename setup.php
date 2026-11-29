@@ -587,8 +587,10 @@ function fabric_poller_bottom(): void {
 	$due       = (new \Somethingwithproof\Fabric\FabricRepository(false, $clock))->dueForPoller($poller_id);
 
 	foreach ($due as $fabric_id) {
-		// @phpstan-ignore argument.type
-		exec_background($php, array('-q', __DIR__ . '/poller_fabric.php', '--fabric=' . (int) $fabric_id));
+		exec_background(
+			cacti_escapeshellcmd($php),
+			'-q ' . cacti_escapeshellarg(__DIR__ . '/poller_fabric.php') . ' --fabric=' . (int) $fabric_id
+		);
 	}
 }
 
@@ -656,6 +658,7 @@ function fabric_config_service(): \Somethingwithproof\Fabric\ConfigService {
 		new \Somethingwithproof\Fabric\FabricRepository(false, $clock),
 		new \Somethingwithproof\Fabric\CredentialRepository(false, $clock),
 		new \Somethingwithproof\Fabric\ConfigRepository(false),
+		new \Somethingwithproof\Fabric\PollerRepository(false),
 	);
 }
 
@@ -671,6 +674,26 @@ function fabric_user_view_allowed(int $userId): bool {
 	}
 
 	foreach ((new \Somethingwithproof\Fabric\RealmRepository(false))->viewRealmIds() as $realmId) {
+		if (is_realm_allowed($realmId, $userId)) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * User admin allowed.
+ *
+ * @param int $userId
+ * @return bool
+ */
+function fabric_user_admin_allowed(int $userId): bool {
+	if ($userId < 1 || !function_exists('is_realm_allowed')) {
+		return false;
+	}
+
+	foreach ((new \Somethingwithproof\Fabric\RealmRepository(false))->adminRealmIds() as $realmId) {
 		if (is_realm_allowed($realmId, $userId)) {
 			return true;
 		}
@@ -718,7 +741,7 @@ function fabric_abilities_register($registrar): void {
 			return fabric_user_device_allowed($userId, $hostId);
 		},
 		static function (int $userId): bool {
-			return fabric_user_view_allowed($userId);
+			return fabric_user_admin_allowed($userId);
 		},
 	);
 
@@ -797,7 +820,7 @@ function fabric_api_register_resources($resources = array()) {
 			return fabric_user_device_allowed($userId, $hostId);
 		},
 		static function (int $userId): bool {
-			return fabric_user_view_allowed($userId);
+			return fabric_user_admin_allowed($userId);
 		},
 	);
 

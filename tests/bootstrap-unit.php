@@ -117,6 +117,10 @@ if (!function_exists('db_fetch_row_prepared')) {
 	function db_fetch_row_prepared($sql, $params = [], $log = true, $db_conn = false, $log_function = null) {
 		$rows = fabric_test_rows($sql);
 
+		if ($rows === false) {
+			return false;
+		}
+
 		return is_array($rows) && isset($rows[0]) ? $rows[0] : [];
 	}
 }
@@ -171,6 +175,18 @@ if (!function_exists('db_fetch_insert_id')) {
 if (!function_exists('html_escape')) {
 	function html_escape($string) {
 		return htmlspecialchars((string) $string, ENT_QUOTES, 'UTF-8');
+	}
+}
+
+if (!function_exists('cacti_escapeshellcmd')) {
+	function cacti_escapeshellcmd($string) {
+		return escapeshellcmd((string) $string);
+	}
+}
+
+if (!function_exists('cacti_escapeshellarg')) {
+	function cacti_escapeshellarg($string) {
+		return escapeshellarg((string) $string);
 	}
 }
 

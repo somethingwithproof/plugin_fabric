@@ -80,7 +80,7 @@ final readonly class UfmEndpoint {
 
 		$path = rtrim((string) ($parts['path'] ?? ''), '/');
 
-		if ($path !== '' && preg_match('#^(/[A-Za-z0-9._~-]+)+$#', $path) !== 1) {
+		if ($path !== '' && (preg_match('#^(/[A-Za-z0-9._~-]+)+$#', $path) !== 1 || preg_match('#/(?:\.\.?)(?:/|$)#', $path) === 1)) {
 			return null;
 		}
 

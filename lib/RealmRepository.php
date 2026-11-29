@@ -57,4 +57,31 @@ final class RealmRepository {
 
 		return $ids;
 	}
+
+	/**
+	 * Return Cacti realm IDs (plugin_realms.id + 100) that grant Fabric Admin
+	 * access (realms whose file list includes fabric_admin.php).
+	 *
+	 * @return list<int>
+	 */
+	public function adminRealmIds(): array {
+		$rows = Row::rows(db_fetch_assoc_prepared("SELECT id, file FROM plugin_realms WHERE plugin = 'fabric' ORDER BY id", [], true, $this->connection));
+
+		if ($rows === null) {
+			return [];
+		}
+
+		$ids = [];
+
+		foreach ($rows as $row) {
+			$id    = Row::int($row, 'id', 0, 1);
+			$files = array_map('trim', explode(',', Row::string($row, 'file')));
+
+			if ($id > 0 && in_array('fabric_admin.php', $files, true)) {
+				$ids[] = $id + 100;
+			}
+		}
+
+		return $ids;
+	}
 }
