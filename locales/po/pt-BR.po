@@ -572,13 +572,13 @@ msgstr "Fabric %s: não foi possível ler seu registro de integridade, portanto 
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: ele não foi descoberto. As varreduras iniciam apenas a partir de um nó mapeado para um dispositivo do Cacti, portanto execute \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" uma vez no poller principal."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: ainda não foi descoberto e aguarda sua primeira varredura automática do poller."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: nenhum nó está mapeado para um dispositivo do Cacti, portanto nenhuma varredura é iniciada e o inventário não é atualizado. Mapeie um nó na página Administração do Fabric ou execute \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" no poller principal."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: nenhum nó está mapeado para um dispositivo Cacti ainda. Varreduras automáticas continuam atualizando o inventário, mas dispositivos mapeados são necessários para receber consultas de dados de Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

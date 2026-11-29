@@ -572,13 +572,13 @@ msgstr "Fabrique %s : son enregistrement d'état n'a pas pu être lu, son état 
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabrique %s : elle n'a pas encore été découverte. Les balayages ne démarrent qu'à partir d'un nœud associé à un équipement Cacti ; exécutez donc une fois « php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force » sur le collecteur principal."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s : elle n'a pas encore été découverte et attend son premier balayage automatique du poller."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabrique %s : aucun nœud n'est associé à un équipement Cacti, donc aucun balayage ne démarre et l'inventaire n'est pas actualisé. Associez un nœud sur la page Fabric Admin ou exécutez « php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force » sur le collecteur principal."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s : aucun nœud n'est encore mappé à un équipement Cacti. Les balayages automatiques actualisent toujours l'inventaire, mais des équipements mappés sont requis pour recevoir les requêtes de données Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

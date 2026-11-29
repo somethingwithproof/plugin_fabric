@@ -572,13 +572,13 @@ msgstr "패브릭 %s: 상태 레코드를 읽을 수 없어 검색 상태를 알
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "패브릭 %s: 아직 검색되지 않았습니다. 스윕은 Cacti 장치에 매핑된 노드에서만 시작되므로 기본 폴러에서 \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\"를 한 번 실행하세요."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "패브릭 %s: 아직 검색되지 않았으며 첫 번째 자동 폴러 스윕을 기다리고 있습니다."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "패브릭 %s: Cacti 장치에 매핑된 노드가 없어 스윕이 시작되지 않고 인벤토리가 새로 고쳐지지 않습니다. Fabric 관리 페이지에서 노드를 매핑하거나 기본 폴러에서 \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\"를 실행하세요."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "패브릭 %s: 아직 Cacti 장치에 매핑된 노드가 없습니다. 자동 스윕은 계속 인벤토리를 새로 고치지만 Fabric Port 데이터 쿼리를 수신하려면 매핑된 장치가 필요합니다."
 
 #: lib/HealthPage.php
 #, php-format

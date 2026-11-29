@@ -572,13 +572,13 @@ msgstr "Fabric %s: hindi mabasa ang talaan ng kalusugan nito, kaya hindi alam an
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: hindi pa ito natutuklasan. Nagsisimula lamang ang mga pag-sweep mula sa isang node na nakamapa sa isang Cacti device, kaya patakbuhin nang isang beses ang \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" sa main poller."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: hindi pa ito natutuklasan at naghihintay sa unang awtomatikong poller sweep nito."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: walang node na nakamapa sa isang Cacti device, kaya walang pag-sweep na nagsisimula at hindi nire-refresh ang imbentaryo. Magmapa ng node sa pahina ng Admin ng Fabric, o patakbuhin ang \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" sa main poller."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: wala pang node na naka-map sa isang Cacti device. Patuloy pa ring nagre-refresh ng imbentaryo ang mga awtomatikong sweep, ngunit kinakailangan ang mga naka-map na device upang makatanggap ng mga query ng data ng Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

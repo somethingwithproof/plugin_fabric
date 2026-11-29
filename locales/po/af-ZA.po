@@ -572,13 +572,13 @@ msgstr "Fabric %s: sy gesondheidsrekord kon nie gelees word nie, so sy ontdekkin
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: dit is nog nie ontdek nie. Skanderings begin slegs vanaf 'n nodus wat aan 'n Cacti-toestel gekarteer is, so voer \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" een keer op die hoof-poller uit."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: dit is nog nie ontdek nie en wag vir sy eerste outomatiese poller-skandering."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: geen nodus is aan 'n Cacti-toestel gekarteer nie, so geen skandering begin nie en die inventaris word nie verfris nie. Karteer 'n nodus op die Fabric-administrasiebladsy, of voer \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" op die hoof-poller uit."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: geen nodus is nog aan 'n Cacti-toestel gekoppel nie. Outomatiese skanderings verfris steeds die inventaris, maar gekoppelde toestelle word vereis om Fabric Port-datanavrae te ontvang."
 
 #: lib/HealthPage.php
 #, php-format

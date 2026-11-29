@@ -572,13 +572,13 @@ msgstr "Fabric %s: tsy azo novakina ny firaketana momba ny fahasalamany, ka tsy 
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: mbola tsy hita izany. Ny fisavana dia manomboka avy amin'ny node mifandray amin'ny fitaovana Cacti ihany, ka alefaso indray mandeha ao amin'ny poller fototra ny \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\"."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: mbola tsy hita izy ary miandry ny fisavana poller mandeha ho azy voalohany."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: tsy misy node mifandray amin'ny fitaovana Cacti, ka tsy misy fisavana manomboka ary tsy havaozina ny lisitry ny singa. Ampifandraiso ny node ao amin'ny pejy Fabric Admin, na alefaso ao amin'ny poller fototra ny \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\"."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: mbola tsy misy node mifandray amin'ny fitaovana Cacti. Mbola manavao ny lisitra ny fisavana mandeha ho azy, saingy ilaina ny fitaovana mifandray mba handraisana ny fanontaniana angona Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

@@ -572,13 +572,13 @@ msgstr "ஃபேப்ரிக் %s: இதன் நலப் பதிவ�
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "ஃபேப்ரிக் %s: இது இன்னும் கண்டறியப்படவில்லை. Cacti சாதனத்துடன் இணைக்கப்பட்ட ஒரு முனையிலிருந்து மட்டுமே ஆய்வுகள் தொடங்கும், எனவே முதன்மை போலரில் \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" என்பதை ஒருமுறை இயக்கவும்."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "ஃபேப்ரிக் %s: இது இன்னும் கண்டறியப்படவில்லை மற்றும் அதன் முதல் தானியங்கி போலர் ஸ்கேனுக்காக காத்திருக்கிறது."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "ஃபேப்ரிக் %s: எந்த முனையும் Cacti சாதனத்துடன் இணைக்கப்படவில்லை, எனவே எந்த ஆய்வும் தொடங்காது மற்றும் சரக்குப் பட்டியல் புதுப்பிக்கப்படாது. Fabric நிர்வாகம் பக்கத்தில் ஒரு முனையை இணைக்கவும், அல்லது முதன்மை போலரில் \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" என்பதை இயக்கவும்."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "ஃபேப்ரிக் %s: எந்த நோடும் இன்னும் Cacti சாதனத்துடன் இணைக்கப்படவில்லை. தானியங்கி ஸ்கேன்கள் தொடர்ந்து பட்டியலைப் புதுப்பிக்கும், ஆனால் Fabric Port தரவு வினவல்களைப் பெற இணைக்கப்பட்ட சாதனங்கள் தேவை."
 
 #: lib/HealthPage.php
 #, php-format

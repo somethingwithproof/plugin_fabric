@@ -572,13 +572,13 @@ msgstr "Fabric %s: không thể đọc bản ghi tình trạng của fabric này
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: chưa được phát hiện. Quá trình quét chỉ bắt đầu từ một nút đã ánh xạ tới thiết bị Cacti, vì vậy hãy chạy \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" một lần trên poller chính."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: chưa được phát hiện và đang chờ lượt quét poller tự động đầu tiên."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: chưa có nút nào được ánh xạ tới thiết bị Cacti, nên không có lần quét nào bắt đầu và danh mục không được làm mới. Hãy ánh xạ một nút trên trang Quản trị Fabric, hoặc chạy \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" trên poller chính."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: chưa có nút nào được ánh xạ tới thiết bị Cacti. Các lượt quét tự động vẫn làm mới danh mục, nhưng cần thiết bị được ánh xạ để nhận truy vấn dữ liệu Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

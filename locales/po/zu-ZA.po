@@ -572,13 +572,13 @@ msgstr "I-Fabric %s: irekhodi layo lempilo alikwazanga ukufundwa, ngakho isimo s
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "I-Fabric %s: ayikatholwa. Ukuskena kuqala kuphela ku-node ehlotshaniswe nedivayisi ye-Cacti, ngakho sebenzisa \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" ku-poller enkulu kanye."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: ayikatholakali okwamanje futhi ilinde ukuskena kwayo kokuqala okuzenzakalelayo kwe-poller."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "I-Fabric %s: ayikho i-node ehlotshaniswe nedivayisi ye-Cacti, ngakho akukho ukuskena okuqalayo futhi i-inventory ayivuselelwa. Hlobanisa i-node ekhasini le-Fabric Admin, noma sebenzisa \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" ku-poller enkulu."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: ayikho inodi exhumene nedivayisi ye-Cacti okwamanje. Ukuskena okuzenzakalelayo kusavuselela uhlu, kodwa amadivayisi axhunyiwe ayadingeka ukuze kutholakale imibuzo yedatha ye-Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

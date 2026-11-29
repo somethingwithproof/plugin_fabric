@@ -20,17 +20,28 @@
 namespace Somethingwithproof\Fabric;
 
 /**
- * One connected port in a discovery. ibnetdiscover's topology output lists
- * only ports with a remote end, so every TopologyPort has one. The port
+ * One port in a discovery. ibnetdiscover prints connected ports only (with a
+ * remote end), whereas UFM REST also reports disconnected adapter ports so
+ * their port GUID identity is preserved before link state import. The port
  * GUID is printed for channel adapter and router ports only, and is an
  * attribute (docs/research/identity.md, rule 3).
  */
 final readonly class TopologyPort {
+	/**
+	 * Construct a new TopologyPort instance.
+	 *
+	 * @param int $number
+	 * @param ?Guid $portGuid
+	 * @param int $lid
+	 * @param ?PortRef $remote
+	 * @param ?LinkWidth $width
+	 * @param ?LinkSpeed $speed
+	 */
 	public function __construct(
 		public int $number,
 		public ?Guid $portGuid,
 		public int $lid,
-		public PortRef $remote,
+		public ?PortRef $remote,
 		public ?LinkWidth $width,
 		public ?LinkSpeed $speed,
 	) {

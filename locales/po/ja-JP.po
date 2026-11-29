@@ -572,13 +572,13 @@ msgstr "ファブリック %s: ヘルスレコードを読み取れなかった�
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "ファブリック %s: まだディスカバリされていません。スイープは Cacti デバイスにマッピングされたノードからのみ開始されるため、メインポーラー上で \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" を 1 回実行してください。"
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "ファブリック %s: まだ検出されておらず、最初の自動ポーラースイープを待機しています。"
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "ファブリック %s: Cacti デバイスにマッピングされたノードがないため、スイープが開始されずインベントリも更新されません。Fabric 管理ページでノードをマッピングするか、メインポーラー上で \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" を実行してください。"
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "ファブリック %s: Cacti デバイスにマッピングされたノードはまだありません。自動スイープはインベントリを引き続き更新しますが、Fabric Port データクエリを受信するにはマッピングされたデバイスが必要です。"
 
 #: lib/HealthPage.php
 #, php-format

@@ -572,13 +572,13 @@ msgstr "Sieć fabric %s: nie udało się odczytać rekordu stanu, więc stan jej
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Sieć fabric %s: nie została jeszcze wykryta. Skanowania rozpoczynają się tylko od węzła powiązanego z urządzeniem Cacti, więc uruchom raz polecenie \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" na głównym pollerze."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: nie została jeszcze wykryta i oczekuje na pierwsze automatyczne skanowanie pollera."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Sieć fabric %s: żaden węzeł nie jest powiązany z urządzeniem Cacti, więc żadne skanowanie się nie rozpoczyna i inwentarz nie jest odświeżany. Powiąż węzeł na stronie Administracja Fabric lub uruchom polecenie \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" na głównym pollerze."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: żaden węzeł nie jest jeszcze zamapowany na urządzenie Cacti. Automatyczne skanowania nadal odświeżają inwentarz, ale zamapowane urządzenia są wymagane do odbierania zapytań danych Fabric Port."
 
 #: lib/HealthPage.php
 #, php-format

@@ -572,13 +572,13 @@ msgstr "فابریک %s: رکورد سلامت آن خوانده نشد، بنا
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "فابریک %s: کشف نشده است. پویش‌ها تنها از گره‌ای که به یک دستگاه Cacti نگاشت شده باشد آغاز می‌شوند، بنابراین یک بار دستور \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" را روی جمع‌آوری‌کننده اصلی اجرا کنید."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "فابریک %s: هنوز کشف نشده است و در انتظار اولین پویش خودکار poller است."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "فابریک %s: هیچ گره‌ای به دستگاه Cacti نگاشت نشده است، بنابراین هیچ پویشی آغاز نمی‌شود و فهرست دارایی تازه‌سازی نمی‌گردد. یک گره را در صفحه مدیریت فابریک نگاشت کنید یا دستور \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" را روی جمع‌آوری‌کننده اصلی اجرا کنید."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "فابریک %s: هنوز هیچ گره‌ای به دستگاه Cacti نگاشت نشده است. پویش‌های خودکار همچنان فهرست موجودی را به‌روزرسانی می‌کنند، اما برای دریافت پرس‌وجوهای داده Fabric Port به دستگاه‌های نگاشت‌شده نیاز است."
 
 #: lib/HealthPage.php
 #, php-format

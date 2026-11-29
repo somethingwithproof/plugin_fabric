@@ -572,13 +572,13 @@ msgstr "فیبرک %s: اس کا صحت کا ریکارڈ نہیں پڑھا جا
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "فیبرک %s: اسے ابھی تک دریافت نہیں کیا گیا۔ سوئپس صرف Cacti ڈیوائس سے میپ شدہ نوڈ سے شروع ہوتے ہیں، اس لیے مین پولر پر ایک بار \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" چلائیں۔"
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "فیبرک %s: یہ ابھی تک دریافت نہیں ہوا ہے اور اپنے پہلے خودکار پولر اسکین کا منتظر ہے۔"
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "فیبرک %s: کوئی نوڈ Cacti ڈیوائس سے میپ نہیں ہے، اس لیے کوئی سوئپ شروع نہیں ہوتا اور انوینٹری تازہ نہیں ہوتی۔ Fabric ایڈمن صفحے پر ایک نوڈ میپ کریں، یا مین پولر پر \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" چلائیں۔"
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "فیبرک %s: ابھی تک کوئی نوڈ کسی Cacti ڈیوائس سے میپ نہیں کیا گیا ہے۔ خودکار اسکین اب بھی انوینٹری کو تازہ کرتے ہیں، لیکن Fabric Port ڈیٹا کوئریز حاصل کرنے کے لیے میپ کردہ ڈیوائسز درکار ہیں۔"
 
 #: lib/HealthPage.php
 #, php-format

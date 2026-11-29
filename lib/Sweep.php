@@ -37,9 +37,27 @@ namespace Somethingwithproof\Fabric;
  * stored values or U (fabric_port_query()).
  */
 final class Sweep {
+	/** Topology state for Sweep. */
 	private readonly TopologySweep $topology;
+	/** Counters state for Sweep. */
 	private readonly CounterSweep $counters;
+	/** Ufm state for Sweep. */
+	private readonly UfmSweep $ufm;
 
+	/**
+	 * Construct a new Sweep instance.
+	 *
+	 * @param \PDO|false $connection
+	 * @param Clock $clock
+	 * @param ProcessRunner $runner
+	 * @param Settings $settings
+	 * @param int $pollerId
+	 * @param bool $pluginEnabled
+	 * @param int $toolOwner
+	 * @param ?float $deadline
+	 * @param ?UfmHttpTransport $ufmTransport
+	 * @param ?Vault $ufmVault
+	 */
 	public function __construct(
 		private readonly \PDO|false $connection,
 		private readonly Clock $clock,
@@ -49,12 +67,15 @@ final class Sweep {
 		private readonly bool $pluginEnabled,
 		int $toolOwner = 0,
 		?float $deadline = null,
+		?UfmHttpTransport $ufmTransport = null,
+		?Vault $ufmVault = null,
 	) {
 		// Leave most of a script-server call for counters even when
 		// topology discovery runs up to its limit every polling cycle.
 		$topologyDeadline = $deadline === null ? null : microtime(true) + max(0.0, $deadline - microtime(true)) / 3;
 		$this->topology = new TopologySweep($connection, $clock, $runner, $settings, $toolOwner, $topologyDeadline);
 		$this->counters = new CounterSweep($connection, $clock, $runner, $settings, $toolOwner, $deadline);
+		$this->ufm      = new UfmSweep($connection, $clock, $settings, $ufmTransport, $ufmVault, $deadline);
 	}
 
 	/**
@@ -73,14 +94,26 @@ final class Sweep {
 			return 0;
 		}
 
-		$swept = 0;
+		$swept           = 0;
+		$seenUfmFabrics  = [];
 
 		foreach ($nodes as $node) {
 			$fabric = (new FabricRepository($this->connection, $this->clock))->find($node->fabricId);
 
-			if ($fabric !== null) {
-				$swept += $this->sweepNodes($fabric, [$node], false);
+			if ($fabric === null) {
+				continue;
 			}
+
+			if ($fabric->backend === Backend::Ufm) {
+				if ($this->allowed($fabric) && !isset($seenUfmFabrics[$fabric->id])) {
+					$seenUfmFabrics[$fabric->id] = true;
+					$swept += $this->ufm->run($fabric, ClaimRepository::holder(), true) ?? 0;
+				}
+
+				continue;
+			}
+
+			$swept += $this->sweepNodes($fabric, [$node], false);
 		}
 
 		return $swept;
@@ -89,15 +122,20 @@ final class Sweep {
 	/**
 	 * Sweep a fabric's topology and nodes, or with $guid one node. $force
 	 * ignores whether they are due, for an operator's manual run; claims
-	 * still apply.
+	 * still apply. Optional sharding ($shardIndex in 0..$shardCount-1) splits
+	 * node counter sweeps deterministically by node GUID across workers.
 	 *
 	 * @return int|null nodes whose counters were swept, or null when the fabric may not be swept here
 	 */
-	public function forFabric(int $fabricId, ?Guid $guid, bool $force): ?int {
+	public function forFabric(int $fabricId, ?Guid $guid, bool $force, int $shardIndex = 0, int $shardCount = 1): ?int {
 		$fabric = (new FabricRepository($this->connection, $this->clock))->find($fabricId);
 
 		if (!$this->pluginEnabled || $fabric === null || !$this->allowed($fabric)) {
 			return null;
+		}
+
+		if ($fabric->backend === Backend::Ufm) {
+			return $this->ufm->run($fabric, ClaimRepository::holder(), !$force);
 		}
 
 		if ($force || $this->topology->due($fabric) === true) {
@@ -112,20 +150,28 @@ final class Sweep {
 
 		if ($guid !== null) {
 			$nodes = array_values(array_filter($nodes, static fn (Node $n): bool => $n->guid->equals($guid)));
+		} elseif ($shardCount > 1 && $shardIndex >= 0 && $shardIndex < $shardCount) {
+			$nodes = array_values(array_filter($nodes, static fn (Node $n): bool => ((int) sprintf('%u', crc32($n->guid->text))) % $shardCount === $shardIndex));
 		}
 
 		return $this->sweepNodes($fabric, $nodes, $force, false);
 	}
 
+	/**
+	 * Allowed.
+	 *
+	 * @param Fabric $fabric
+	 * @return bool
+	 */
 	public function allowed(Fabric $fabric): bool {
-		return $fabric->enabled() && $fabric->onMainPoller() && $fabric->pollerId === $this->pollerId;
+		return $fabric->enabled() && $fabric->pollerId === $this->pollerId;
 	}
 
 	/**
 	 * @param list<Node> $nodes
 	 */
 	private function sweepNodes(Fabric $fabric, array $nodes, bool $force, bool $topology = true): int {
-		if (!$this->allowed($fabric)) {
+		if ($fabric->backend === Backend::Ufm || !$this->allowed($fabric)) {
 			return 0;
 		}
 

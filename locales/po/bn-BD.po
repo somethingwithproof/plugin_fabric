@@ -572,13 +572,13 @@ msgstr "ফ্যাব্রিক %s: এর হেলথ রেকর্ড �
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "ফ্যাব্রিক %s: এটি ডিসকভার করা হয়নি। সুইপ শুধুমাত্র Cacti ডিভাইসের সাথে ম্যাপ করা একটি নোড থেকে শুরু হয়, তাই মূল পোলারে একবার \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" চালান।"
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "ফ্যাব্রিক %s: এটি এখনো আবিষ্কৃত হয়নি এবং প্রথম স্বয়ংক্রিয় পোলার স্ক্যানের অপেক্ষায় রয়েছে।"
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "ফ্যাব্রিক %s: কোনো নোড Cacti ডিভাইসের সাথে ম্যাপ করা নেই, তাই কোনো সুইপ শুরু হয় না এবং ইনভেন্টরি রিফ্রেশ হয় না। Fabric অ্যাডমিন পৃষ্ঠায় একটি নোড ম্যাপ করুন, অথবা মূল পোলারে \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" চালান।"
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "ফ্যাব্রিক %s: এখনো কোনো নোড Cacti ডিভাইসের সাথে ম্যাপ করা হয়নি। স্বয়ংক্রিয় স্ক্যান ইনভেন্টরি রিফ্রেশ করতে থাকে, তবে Fabric Port ডেটা কোয়েরি পাওয়ার জন্য ম্যাপ করা ডিভাইস প্রয়োজন।"
 
 #: lib/HealthPage.php
 #, php-format

@@ -572,13 +572,13 @@ msgstr "Fabric %s: het bijbehorende gezondheidsrecord kon niet worden gelezen, d
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: deze is nog niet gedetecteerd. Scans starten alleen vanaf een knooppunt dat aan een Cacti-apparaat is gekoppeld, dus voer eenmaal \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" uit op de hoofdpoller."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: is nog niet ontdekt en wacht op de eerste automatische poller-sweep."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: er is geen knooppunt gekoppeld aan een Cacti-apparaat, dus er start geen scan en de inventaris wordt niet vernieuwd. Koppel een knooppunt op de pagina Fabric-beheer, of voer \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" uit op de hoofdpoller."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: er is nog geen knooppunt aan een Cacti-apparaat gekoppeld. Automatische sweeps verversen de inventaris nog steeds, maar gekoppelde apparaten zijn vereist om Fabric Port-gegevensquery's te ontvangen."
 
 #: lib/HealthPage.php
 #, php-format

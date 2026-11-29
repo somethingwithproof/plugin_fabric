@@ -572,13 +572,13 @@ msgstr "Fabric %s: Ihr Zustandsdatensatz konnte nicht gelesen werden, daher ist 
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "Fabric %s: Sie wurde noch nicht erkannt. Durchläufe starten nur von einem Knoten aus, der einem Cacti-Gerät zugeordnet ist; führen Sie daher einmalig „php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force“ auf dem Haupt-Poller aus."
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: wurde noch nicht erkannt und wartet auf den ersten automatischen Poller-Durchlauf."
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "Fabric %s: Kein Knoten ist einem Cacti-Gerät zugeordnet, daher startet kein Durchlauf und der Bestand wird nicht aktualisiert. Ordnen Sie auf der Seite „Fabric Admin“ einen Knoten zu oder führen Sie „php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force“ auf dem Haupt-Poller aus."
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: Es ist noch kein Knoten einem Cacti-Gerät zugeordnet. Automatische Durchläufe aktualisieren weiterhin das Inventar, aber zugeordnete Geräte sind erforderlich, um Fabric-Port-Datenabfragen zu erhalten."
 
 #: lib/HealthPage.php
 #, php-format

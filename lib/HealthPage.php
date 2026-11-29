@@ -32,8 +32,23 @@ namespace Somethingwithproof\Fabric;
  * discovery and name no device.
  */
 final class HealthPage {
+	/** File constant for HealthPage. */
 	public const FILE = 'fabric_health.php';
 
+	/**
+	 * Construct a new HealthPage instance.
+	 *
+	 * @param FabricRepository $fabrics
+	 * @param NodeRepository $nodes
+	 * @param FabricHealthRepository $health
+	 * @param NodeSweepRepository $sweeps
+	 * @param RelinkRepository $relinks
+	 * @param Clock $clock
+	 * @param DeviceAccess $access
+	 * @param ?TemplateInstaller $templates
+	 * @param bool $canImport
+	 * @param bool $remoteEnabled
+	 */
 	public function __construct(
 		private readonly FabricRepository $fabrics,
 		private readonly NodeRepository $nodes,
@@ -44,7 +59,7 @@ final class HealthPage {
 		private readonly DeviceAccess $access,
 		private readonly ?TemplateInstaller $templates = null,
 		private readonly bool $canImport = false,
-		private readonly string $basePath = '/path/to/cacti',
+		private readonly bool $remoteEnabled = true,
 	) {
 	}
 
@@ -78,6 +93,11 @@ final class HealthPage {
 		}
 	}
 
+	/**
+	 * Render.
+	 *
+	 * @return void
+	 */
 	public function render(): void {
 		$fabrics   = $this->fabrics->all();
 		$nodes     = $this->nodes->all();
@@ -118,9 +138,6 @@ final class HealthPage {
 
 		$warnings = [];
 
-		// The command is shown with an absolute path so it also works from cron.
-		$base = rtrim($this->basePath, '/');
-
 		foreach ($fabrics as $fabric) {
 			$found = $this->health->find($fabric->id);
 			$row   = $found ?? [];
@@ -143,19 +160,17 @@ final class HealthPage {
 				$warnings[] = __('Fabric %s: the inventory is %s; the last successful discovery was %s.', $fabric->name, $state->value, Format::age($success, $now), 'fabric');
 			}
 
-			if (!$fabric->onMainPoller()) {
+			if (!$this->remoteEnabled && !$fabric->onMainPoller()) {
 				$warnings[] = __('Fabric %s: it is assigned to poller %d, but only the main poller can sweep a fabric until remote poller support is added. It is not swept; assign it to the main poller.', $fabric->name, $fabric->pollerId, 'fabric');
 			}
 
-			// Sweeps start from a mapped node (ADR 0008), so a fabric with no
-			// discovery or no mapped node waits for the command line.
 			if ($found === null) {
 				$warnings[] = __('Fabric %s: its health record could not be read, so its discovery state is unknown. See the Cacti log.', $fabric->name, 'fabric');
-			} elseif ($fabric->enabled() && $fabric->onMainPoller()) {
+			} elseif ($fabric->enabled() && ($this->remoteEnabled || $fabric->onMainPoller())) {
 				if (Row::int($row, 'discovery_attempt') === 0) {
-					$warnings[] = __('Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run "php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force" on the main poller once.', $fabric->name, $base, $fabric->id, 'fabric');
+					$warnings[] = __('Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep.', $fabric->name, 'fabric');
 				} elseif (!isset($mapped[$fabric->id])) {
-					$warnings[] = __('Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run "php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force" on the main poller.', $fabric->name, $base, $fabric->id, 'fabric');
+					$warnings[] = __('Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries.', $fabric->name, 'fabric');
 				}
 			}
 

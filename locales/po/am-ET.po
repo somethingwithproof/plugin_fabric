@@ -572,13 +572,13 @@ msgstr "ፋብሪክ %s፦ የጤና መዝገቡ ሊነበብ ስላልቻለ �
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: it has not been discovered. Sweeps start only from a node mapped to a Cacti device, so run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller once."
-msgstr "ፋብሪክ %s፦ ገና አልተገኘም። ቅኝቶች የሚጀምሩት ከCacti መሣሪያ ጋር ከተዛመደ ኖድ ብቻ ስለሆነ በዋናው ፖለር ላይ \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" አንድ ጊዜ ያሂዱ።"
+msgid "Fabric %s: it has not been discovered yet and is waiting for its first automatic poller sweep."
+msgstr "Fabric %s: ገና አልተገኘም እና የመጀመሪያውን አውቶማቲክ የpoller ፍተሻ በመጠባበቅ ላይ ነው።"
 
 #: lib/HealthPage.php
 #, php-format
-msgid "Fabric %s: no node is mapped to a Cacti device, so no sweep starts and the inventory is not refreshed. Map a node on the Fabric Admin page, or run \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" on the main poller."
-msgstr "ፋብሪክ %s፦ ምንም ኖድ ከCacti መሣሪያ ጋር ስላልተዛመደ ምንም ቅኝት አይጀምርም፤ የንብረት ዝርዝሩም አይታደስም። በFabric Admin ገጽ ላይ አንድ ኖድ ያዛምዱ፣ ወይም በዋናው ፖለር ላይ \"php %s/plugins/fabric/fabric_sweep.php --fabric=%d --force\" ያሂዱ።"
+msgid "Fabric %s: no node is mapped to a Cacti device yet. Automatic sweeps still refresh inventory, but mapped devices are required to receive Fabric Port data queries."
+msgstr "Fabric %s: እስካሁን ምንም ኖድ ከCacti መሣሪያ ጋር አልተዛመደም። አውቶማቲክ ፍተሻዎች አሁንም ኢንቬንቶሪውን ያድሳሉ፣ ነገር ግን የFabric Port የውሂብ መጠይቆችን ለመቀበል የተዛመዱ መሣሪያዎች ያስፈልጋሉ።"
 
 #: lib/HealthPage.php
 #, php-format
