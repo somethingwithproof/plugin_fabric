@@ -84,9 +84,10 @@ if (!(new \Somethingwithproof\Fabric\Schema(false))->isCurrent()) {
 	exit(1);
 }
 
-$fabric_poller = (int) ($config['poller_id'] ?? 1);
-$fabric_clock  = new \Somethingwithproof\Fabric\SystemClock();
-$fabric_repo   = new \Somethingwithproof\Fabric\FabricRepository(false, $fabric_clock);
+$fabric_poller   = (int) ($config['poller_id'] ?? 1);
+$fabric_settings = fabric_settings();
+$fabric_clock    = new \Somethingwithproof\Fabric\SystemClock();
+$fabric_repo     = new \Somethingwithproof\Fabric\FabricRepository(false, $fabric_clock);
 
 if ($fabric_id > 0) {
 	$fabric_ids = array($fabric_id);
@@ -104,7 +105,7 @@ foreach ($fabric_ids as $target_id) {
 	$budget = max(30, intdiv($record->interval, 2));
 	$slot   = ($target_id * 1000) + $fabric_shard;
 
-	if (!register_process_start('fabric', 'poller', $slot, $budget + 120)) {
+	if (!register_process_start('fabric', 'poller', $slot, $budget + $fabric_settings->commandTimeout + 120)) {
 		cacti_log(sprintf('NOTE: A poller runner for fabric %d shard %d/%d is already running', $target_id, $fabric_shard, $fabric_shards), false, 'FABRIC', POLLER_VERBOSITY_MEDIUM);
 
 		continue;
