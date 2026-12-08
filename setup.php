@@ -241,7 +241,9 @@ function plugin_fabric_upgrade(bool $grant = false): bool {
 
 	$templates = fabric_templates();
 
-	if ($schema->isCurrent() && $schema->recordedPluginVersion() === ($info['version'] ?? '') && $schema->hooksRegistered() && $templates->installed()) {
+	$metadataComplete = ($info['version'] ?? '') !== '' && ($info['author'] ?? '') !== '' && ($info['homepage'] ?? '') !== '';
+
+	if ($metadataComplete && $schema->isCurrent() && $schema->recordedPluginVersion() === $info['version'] && $schema->hooksRegistered() && $templates->installed()) {
 		return true;
 	}
 
@@ -260,7 +262,12 @@ function plugin_fabric_upgrade(bool $grant = false): bool {
 		$templates->install();
 	}
 
-	$schema->recordPluginVersion($info['version'] ?? '', $info['author'] ?? '', $info['homepage'] ?? '');
+	// Keep the recorded metadata intact so a repaired INFO file can finish the upgrade.
+	if (!$metadataComplete) {
+		return false;
+	}
+
+	$schema->recordPluginVersion($info['version'], $info['author'], $info['homepage']);
 
 	return true;
 }
