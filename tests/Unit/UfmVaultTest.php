@@ -20,7 +20,9 @@
 use Somethingwithproof\Fabric\CredentialError;
 use Somethingwithproof\Fabric\CredentialRepository;
 use Somethingwithproof\Fabric\LinkCondition;
+use Somethingwithproof\Fabric\LinkSpeed;
 use Somethingwithproof\Fabric\LinkStateEvaluator;
+use Somethingwithproof\Fabric\LinkWidth;
 use Somethingwithproof\Fabric\NodeType;
 use Somethingwithproof\Fabric\Secret;
 use Somethingwithproof\Fabric\UfmClient;
@@ -183,6 +185,132 @@ it('enforces GET-only allowlisted paths on UfmClient and parses UFM ports and se
 		->and($counters['0x0002c90300a00000:1']->values['PortRcvData'])->toBe('789012')
 		->and($counters['0x0002c90300a00000:1']->values['SymbolErrorCounter'])->toBe('2');
 });
+
+it('compares UFM capabilities at both ends of the link', function (array $local, array $remote, LinkCondition $expected) {
+	$common = [
+		'logical_state' => 'Active', 'active_width' => '1x', 'active_speed' => 'EDR',
+		'supported_width' => ['1x', '4x'], 'enabled_width' => ['1x', '4x'],
+		'supported_speed' => ['EDR', 'HDR'], 'enabled_speed' => ['EDR', 'HDR'],
+	];
+	$ports = [
+		$local + ['guid' => 'aa', 'number' => 7, 'peer_node_guid' => 'bb', 'peer_guid' => 'bc', 'peer' => 'bc_1'] + $common,
+		$remote + ['guid' => 'bc', 'node_guid' => 'bb', 'number' => 1, 'peer_node_guid' => 'aa', 'peer_port' => 7] + $common,
+	];
+	$records = (new UfmParser())->parsePorts($ports)['links']->records;
+	expect($records)->toHaveCount(2);
+
+	foreach ($records as $record) {
+		$link = $record->link;
+		expect((new LinkStateEvaluator())->evaluate($link))->toBe($expected)
+			->and($link->bestWidth)->toBe(LinkWidth::X4)
+			->and($link->bestSpeed)->toBe(LinkSpeed::Hdr);
+	}
+})->with([
+	'one end limits both dimensions' => [[], ['enabled_width' => '1X', 'enabled_speed' => '25.0 Gbps'], LinkCondition::Limited],
+	'only width is limited'          => [[], ['enabled_width' => '1X'], LinkCondition::Degraded],
+	'missing enabled width'          => [['enabled_width' => null], [], LinkCondition::BelowBest],
+	'missing enabled speed'          => [[], ['enabled_speed' => []], LinkCondition::BelowBest],
+	'both ends enable full speed'    => [[], ['enabled_speed' => ['25.0 Gbps', '50.0 Gbps']], LinkCondition::Degraded],
+]);
+
+it('uses the intersection of UFM capability sets even when the smaller maximum is not shared', function () {
+	$common = ['logical_state' => 'Active', 'active_width' => '1x', 'active_speed' => 'EDR', 'number' => 1];
+	$ports = [
+		['guid' => 'aa', 'peer_guid' => 'bb', 'peer' => 'bb_1', 'supported_width' => ['1x', '4x'], 'supported_speed' => ['EDR', 'NDR']] + $common,
+		['guid' => 'bb', 'peer_guid' => 'aa', 'peer' => 'aa_1', 'supported_width' => ['1X', '2X'], 'supported_speed' => ['25.0 Gbps', 'HDR']] + $common,
+	];
+
+	foreach ((new UfmParser())->parsePorts($ports)['links']->records as $record) {
+		expect((new LinkStateEvaluator())->evaluate($record->link))->toBe(LinkCondition::Up)
+			->and($record->link->enabledWidth)->toBeNull()
+			->and($record->link->enabledSpeed)->toBeNull();
+	}
+});
+
+it('withholds a UFM downgrade when peer identities conflict', function (array $change, bool $duplicate) {
+	$common = [
+		'number' => 1, 'logical_state' => 'Active', 'active_width' => '1x', 'active_speed' => 'EDR',
+		'enabled_width' => ['1x', '4x'], 'enabled_speed' => ['EDR'],
+	];
+	$ports = [
+		['guid' => 'aa', 'peer_node_guid' => 'bb', 'peer' => 'bb_1'] + $common,
+		$change + ['guid' => 'bb', 'peer_node_guid' => 'aa', 'peer' => 'aa_1'] + $common,
+	];
+	if ($duplicate) {
+		$ports[] = $ports[1];
+	}
+
+	foreach ((new UfmParser())->parsePorts($ports)['links']->records as $record) {
+		expect((new LinkStateEvaluator())->evaluate($record->link))->toBe(LinkCondition::Unknown);
+	}
+})->with([
+	'duplicate endpoint'    => [[], true],
+	'peer points elsewhere' => [['peer_node_guid' => 'cc', 'peer' => 'cc_1'], false],
+	'conflicting port'      => [['peer_port' => 2], false],
+	'conflicting GUID'      => [['peer_guid' => 'cc'], false],
+	'same absent peer'      => [['guid' => 'cc', 'peer_node_guid' => 'bb', 'peer' => 'bb_1'], false],
+	'same local address'    => [['guid' => 'aa', 'peer_node_guid' => 'cc', 'peer' => 'cc_1'], false],
+]);
+
+it('keeps endpoints contested when a third UFM row gives conflicting peer identifiers', function (array $claim) {
+	$common = [
+		'number' => 1, 'logical_state' => 'Active', 'active_width' => '1x', 'active_speed' => 'EDR',
+		'enabled_width' => ['1x', '4x'], 'enabled_speed' => ['EDR'],
+	];
+	$ports = [
+		['guid' => 'aa', 'peer_node_guid' => 'bb', 'peer' => 'bb_1'] + $common,
+		['guid' => 'bb', 'peer_node_guid' => 'aa', 'peer' => 'aa_1'] + $common,
+		['guid' => 'cc'] + $claim + $common,
+	];
+
+	foreach ((new UfmParser())->parsePorts($ports)['links']->records as $record) {
+		expect((new LinkStateEvaluator())->evaluate($record->link))->toBe(LinkCondition::Unknown);
+	}
+})->with([
+	'node GUID' => [['peer_node_guid' => 'bb', 'peer_guid' => 'dd', 'peer_port' => 1]],
+	'port GUID' => [['peer_node_guid' => 'dd', 'peer_guid' => 'bb', 'peer_port' => 1]],
+	'named port' => [['peer_node_guid' => 'bb', 'peer' => 'bb_1', 'peer_port' => 2]],
+	'direct port' => [['peer_node_guid' => 'bb', 'peer' => 'bb_2', 'peer_port' => 1]],
+	'unavailable node GUID' => [['peer_node_guid' => 'N/A', 'peer_guid' => 'bb', 'peer_port' => 1, 'peer' => 'dd_1']],
+]);
+
+it('rejects ambiguous UFM endpoints even when the other GUID is unique', function (string $shared, string $unique) {
+	$common = [
+		'number' => 1, 'peer_port' => 1, 'logical_state' => 'Active', 'active_width' => '1x', 'active_speed' => 'EDR',
+		'enabled_width' => ['1x', '4x'], 'enabled_speed' => ['EDR'],
+	];
+	$ports = [
+		[$shared => 'aa', $unique => 'ac', 'peer_guid' => 'bb'] + $common,
+		[$shared => 'aa', $unique => 'ad', 'peer_guid' => 'cc'] + $common,
+		['guid' => 'bb', 'peer_guid' => 'ac'] + $common,
+		['guid' => 'cc', 'peer_guid' => 'ad'] + $common,
+	];
+	$records = (new UfmParser())->parsePorts($ports)['links']->records;
+	expect($records)->toHaveCount(4);
+
+	foreach ($records as $record) {
+		expect((new LinkStateEvaluator())->evaluate($record->link))->toBe(LinkCondition::Unknown);
+	}
+})->with([
+	'shared node and port number' => ['node_guid', 'guid'],
+	'shared port GUID and number' => ['guid', 'node_guid'],
+]);
+
+it('requires a peer row to establish common UFM support', function (array $supported) {
+	$port = $supported + [
+		'guid' => 'aa', 'number' => 1, 'peer_guid' => 'bb', 'peer_port' => 1,
+		'logical_state' => 'Active', 'active_width' => '1x', 'active_speed' => 'EDR',
+		'enabled_width' => ['1x', '4x'], 'enabled_speed' => ['EDR'],
+	];
+	$link = (new UfmParser())->parsePorts([$port])['links']->records[0]->link;
+
+	expect($link->bestWidth)->toBeNull()
+		->and($link->bestSpeed)->toBeNull()
+		->and((new LinkStateEvaluator())->evaluate($link))->toBe(LinkCondition::Unknown);
+})->with([
+	'width reported' => [['supported_width' => ['1x', '4x']]],
+	'speed reported' => [['supported_speed' => ['EDR', 'HDR']]],
+]);
 
 it('normalizes SPKI SHA-256 pins in base64 and hex forms and rejects invalid pins', function () {
 	$raw = random_bytes(32);

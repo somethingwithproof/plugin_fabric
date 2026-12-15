@@ -25,6 +25,9 @@ namespace Somethingwithproof\Fabric;
  * and Counters models so UFM and infiniband-diags feed the same tables.
  */
 final class UfmParser {
+	/** A GUID and port number that cannot identify one endpoint. */
+	private const AMBIGUOUS = -1;
+
 	/** Counter map constant for UfmParser. */
 	private const COUNTER_MAP = [
 		'Infiniband_MBOut'               => 'PortXmitData',
@@ -131,8 +134,9 @@ final class UfmParser {
 		}
 
 		/** @var array<string, array{guid: Guid, sysimgGuid: Guid, type: NodeType, desc: string, lid: int, ports: array<int, TopologyPort>, maxPort: int}> $nodes */
-		$nodes   = [];
-		$records = [];
+		$nodes     = [];
+		$ports     = [];
+		$addresses = [];
 
 		foreach ($items as $index => $item) {
 			if (!is_array($item)) {
@@ -192,17 +196,13 @@ final class UfmParser {
 
 			$activeWidth = LinkWidth::fromText(self::str($item, 'active_width'));
 			$activeSpeed = self::parseSpeed(self::str($item, 'active_speed'));
-			$bestWidth   = self::maxWidth($item['enabled_width'] ?? $item['supported_width'] ?? null);
-			$bestSpeed   = self::maxSpeed($item['enabled_speed'] ?? $item['supported_speed'] ?? null);
-			$logical     = LogicalState::fromText(self::str($item, 'logical_state'));
-			$phys        = PhysState::fromText(self::str($item, 'physical_state'));
 
 			$rawPeerGuid = self::str($item, 'peer_node_guid');
 			$peerGuid    = Guid::tryFromString($rawPeerGuid !== '' ? $rawPeerGuid : self::str($item, 'peer_guid'));
 			$peerPort    = self::parsePeerPort($item);
 			$hasPeer     = $peerGuid !== null && $peerPort !== null;
 
-			$nodes[$nodeGuid->text]['ports'][$portNum] = new TopologyPort(
+			$port = new TopologyPort(
 				number: $portNum,
 				portGuid: $portGuid,
 				lid: $lid,
@@ -210,23 +210,78 @@ final class UfmParser {
 				width: $activeWidth,
 				speed: $activeSpeed,
 			);
+			$nodes[$nodeGuid->text]['ports'][$portNum] = $port;
+			$ports[$index] = [$portGuid, $port, $item, $nodeGuid];
+
+			// A peer may name the node GUID or the port GUID. A shared
+			// system ID is not an alias for the HCAs on that host.
+			foreach (array_unique([$nodeGuid->text, $portGuid->text]) as $guid) {
+				$key = $guid . ':' . $portNum;
+				$addresses[$key] = isset($addresses[$key]) ? self::AMBIGUOUS : $index;
+			}
+		}
+
+		// Count claims even for addresses outside this response. Two
+		// different ports cannot both be connected to the same endpoint.
+		$peers   = [];
+		$claimed = [];
+
+		foreach ($ports as $index => [$portGuid, $port, $item, $nodeGuid]) {
+			$claims = self::peerClaims($item, $port->remote, $addresses);
+			$unique = $addresses[$nodeGuid->text . ':' . $port->number] === $index
+				&& $addresses[$portGuid->text . ':' . $port->number] === $index;
+			$peers[$index] = $unique && $port->remote !== null && count($claims) === 1
+				? array_key_first($claims) : self::AMBIGUOUS;
+
+			foreach ($claims as $peer => $_) {
+				$claimed[$peer] = isset($claimed[$peer]) ? self::AMBIGUOUS : $index;
+			}
+		}
+
+		$records = [];
+
+		foreach ($ports as $index => [$portGuid, $port, $item]) {
+			$peer   = $peers[$index];
+			$remote = [];
+
+			if (is_string($peer) && $claimed[$peer] === $index && !isset($claimed[$index])
+				&& !array_key_exists('supported_width', $item) && !array_key_exists('supported_speed', $item)) {
+				// Preserve the legacy enabled-only comparison for a lone endpoint.
+				$remote = $item;
+			} elseif (is_int($peer) && $peer !== $index && ($peers[$peer] ?? null) === $index
+				&& ($claimed[$index] ?? null) === $peer && ($claimed[$peer] ?? null) === $index) {
+				$remote = $ports[$peer][2];
+			}
+
+			// Enabled-only payloads still establish what the link can do.
+			// Support alone never establishes what the operator enabled.
+			$bestWidth = self::common(
+				$item['supported_width'] ?? $item['enabled_width'] ?? null,
+				$remote['supported_width'] ?? $remote['enabled_width'] ?? null,
+				LinkWidth::fromText(...),
+			);
+			$bestSpeed = self::common(
+				$item['supported_speed'] ?? $item['enabled_speed'] ?? null,
+				$remote['supported_speed'] ?? $remote['enabled_speed'] ?? null,
+				self::parseSpeed(...),
+			);
 
 			$records[] = new LinkRecord(
 				portGuid: $portGuid,
-				lid: $lid,
-				port: $portNum,
-				remotePortGuid: $hasPeer ? $peerGuid : null,
-				remotePort: $hasPeer ? $peerPort : null,
+				lid: $port->lid,
+				port: $port->number,
+				remotePortGuid: $port->remote?->node,
+				remotePort: $port->remote?->port,
 				link: new LinkState(
-					logical: $logical,
-					physical: $phys,
-					activeWidth: $activeWidth,
-					activeSpeed: $activeSpeed,
+					logical: LogicalState::fromText(self::str($item, 'logical_state')),
+					physical: PhysState::fromText(self::str($item, 'physical_state')),
+					activeWidth: $port->width,
+					activeSpeed: $port->speed,
 					bestWidth: $bestWidth,
 					bestSpeed: $bestSpeed,
-					enabledWidth: $bestWidth,
-					enabledSpeed: $bestSpeed,
-					hasPeer: $hasPeer,
+					enabledWidth: self::common($item['enabled_width'] ?? null, $remote['enabled_width'] ?? null, LinkWidth::fromText(...)),
+					enabledSpeed: self::common($item['enabled_speed'] ?? null, $remote['enabled_speed'] ?? null, self::parseSpeed(...)),
+					hasPeer: $port->remote !== null,
 				),
 			);
 		}
@@ -395,27 +450,40 @@ final class UfmParser {
 	}
 
 	/**
-	 * Max width.
+	 * Count aliases for the same row once. If the fields disagree, every
+	 * endpoint named by this row remains contested.
 	 *
-	 * @param mixed $raw
-	 * @return ?LinkWidth
+	 * @param array<array-key, mixed> $item
+	 * @param array<string, int> $addresses
+	 * @return array<int|string, true> Row indexes or addresses outside this response.
 	 */
-	private static function maxWidth(mixed $raw): ?LinkWidth {
-		if (!is_array($raw)) {
-			return is_string($raw) ? LinkWidth::fromText($raw) : null;
+	private static function peerClaims(array $item, ?PortRef $peer, array $addresses): array {
+		$named = self::parsePortName(self::str($item, 'peer'));
+		$keys  = [];
+
+		if ($named !== null) {
+			$keys[] = $named->key();
 		}
 
-		$best = null;
-
-		foreach ($raw as $entry) {
-			$w = is_string($entry) ? LinkWidth::fromText($entry) : null;
-
-			if ($w !== null && ($best === null || $w->lanes() > $best->lanes())) {
-				$best = $w;
-			}
+		if ($peer !== null) {
+			$keys[] = $peer->key();
 		}
 
-		return $best;
+		// An unavailable node GUID must not erase an explicit port GUID.
+		$guid = Guid::tryFromString(self::str($item, 'peer_guid'));
+		$port = $peer->port ?? self::parsePeerPort($item);
+
+		if ($guid !== null && $port !== null) {
+			$keys[] = $guid->text . ':' . $port;
+		}
+
+		$claims = [];
+
+		foreach ($keys as $key) {
+			$claims[$addresses[$key] ?? $key] = true;
+		}
+
+		return $claims;
 	}
 
 	/**
@@ -461,27 +529,33 @@ final class UfmParser {
 	}
 
 	/**
-	 * Max speed.
+	 * Intersect before ranking. The lower of two maxima may not be a
+	 * capability the other endpoint offers.
 	 *
-	 * @param mixed $raw
-	 * @return ?LinkSpeed
+	 * @template T of LinkWidth|LinkSpeed
+	 * @param \Closure(string): ?T $parse
+	 * @return ?T
 	 */
-	private static function maxSpeed(mixed $raw): ?LinkSpeed {
-		if (!is_array($raw)) {
-			return is_string($raw) ? self::parseSpeed($raw) : null;
-		}
+	private static function common(mixed $local, mixed $remote, \Closure $parse): LinkWidth|LinkSpeed|null {
+		$sets = [];
 
-		$best = null;
+		foreach ([$local, $remote] as $raw) {
+			$set = [];
 
-		foreach ($raw as $entry) {
-			$s = is_string($entry) ? self::parseSpeed($entry) : null;
+			foreach (is_array($raw) ? $raw : [$raw] as $entry) {
+				$value = is_string($entry) ? $parse($entry) : null;
 
-			if ($s !== null && ($best === null || $s->rank() > $best->rank())) {
-				$best = $s;
+				if ($value !== null) {
+					$set[$value instanceof LinkWidth ? $value->lanes() : $value->rank()] = $value;
+				}
 			}
+
+			$sets[] = $set;
 		}
 
-		return $best;
+		$common = array_intersect_key($sets[0], $sets[1]);
+
+		return $common === [] ? null : $common[max(array_keys($common))];
 	}
 
 	/**
