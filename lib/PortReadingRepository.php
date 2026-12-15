@@ -55,8 +55,8 @@ final class PortReadingRepository {
 	public function forNodes(array $nodes): ?array {
 		$repository = new NodeRepository($this->connection);
 		$samples    = new SampleRepository($this->connection);
-		$fabrics    = new FabricRepository($this->connection, $this->clock);
-		$intervals  = [];
+		$fabricRepo = new FabricRepository($this->connection, $this->clock);
+		$fabrics    = [];
 		$out        = [];
 
 		usort($nodes, static fn (Node $a, Node $b): int => [$a->guid->text, $a->fabricId] <=> [$b->guid->text, $b->fabricId]);
@@ -64,18 +64,19 @@ final class PortReadingRepository {
 		foreach ($nodes as $node) {
 			// Freshness depends on the fabric's own interval; without it no
 			// sample can be called current, so nothing is answered.
-			if (!isset($intervals[$node->fabricId])) {
-				$fabric = $fabrics->find($node->fabricId);
+			if (!isset($fabrics[$node->fabricId])) {
+				$fabric = $fabricRepo->find($node->fabricId);
 
 				if ($fabric === null) {
 					return null;
 				}
 
-				$intervals[$node->fabricId] = $fabric->interval;
+				$fabrics[$node->fabricId] = $fabric;
 			}
 
-			$ports = $repository->ports($node->id);
-			$rows  = $samples->keyed($node->id);
+			$fabric = $fabrics[$node->fabricId];
+			$ports  = $repository->ports($node->id);
+			$rows   = $samples->keyed($node->id);
 
 			if ($ports === null || $rows === null) {
 				return null;
@@ -84,7 +85,7 @@ final class PortReadingRepository {
 			foreach ($ports as $number => $port) {
 				$basic    = isset($rows[$number . ':' . CounterGroup::Basic->value]) ? Sample::fromRow($rows[$number . ':' . CounterGroup::Basic->value]) : null;
 				$extended = isset($rows[$number . ':' . CounterGroup::Extended->value]) ? Sample::fromRow($rows[$number . ':' . CounterGroup::Extended->value]) : null;
-				$out[]    = new PortReading($node, $port, $intervals[$node->fabricId], $basic, $extended, $this->clock);
+				$out[]    = new PortReading($node, $port, $fabric->interval, $basic, $extended, $this->clock, $fabric->backend);
 			}
 		}
 

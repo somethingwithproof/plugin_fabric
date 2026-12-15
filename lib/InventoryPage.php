@@ -210,11 +210,12 @@ final class InventoryPage {
 			return;
 		}
 
+		$ageGroup = $fabric?->backend === Backend::Ufm ? CounterGroup::Extended : CounterGroup::Basic;
 		$observed = [];
 		$validity = [];
 
 		foreach ($samples as $row) {
-			if (Row::string($row, 'counter_group') === CounterGroup::Basic->value) {
+			if (Row::string($row, 'counter_group') === $ageGroup->value) {
 				$observed[Row::int($row, 'port_number')] = Row::int($row, 'observed_at');
 			}
 

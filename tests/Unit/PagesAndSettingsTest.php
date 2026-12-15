@@ -238,6 +238,14 @@ it('renders InventoryPage list, congestion ranking, node detail, graphs, and emp
 		->and($html)->toContain('discontinuities')
 		->and($html)->toContain('local_graph_id=501');
 
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_fabric'][0]['backend'] = 'ufm';
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_fabric'][0]['ufm_url'] = 'https://ufm.example.org';
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_sample'][0]['backend'] = 'ufm';
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_sample'][0]['counter_group'] = 'extended';
+	ob_start();
+	$page->renderNode(10);
+	expect((string) ob_get_clean())->toContain('current, 15 seconds ago');
+
 	// Missing node / denied node path.
 	$GLOBALS['__fabric_db_rows'] = ['FROM plugin_fabric_node' => []];
 	ob_start();

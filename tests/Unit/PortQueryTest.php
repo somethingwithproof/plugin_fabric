@@ -207,6 +207,39 @@ it('reads data counters from the extended group the port supports, even when its
 		->and(fabric_query()->answer(5, 'get', 'age', FABRIC_NODE . ':2'))->toBe('0');
 });
 
+it('withholds a failed group even when the previous observation is still recent', function () {
+	$basic = fabric_sample_row(CounterGroup::Basic, ['SymbolErrorCounter' => '30', 'LinkDownedCounter' => '4'], ['SymbolErrorCounter' => '0', 'LinkDownedCounter' => '4'], FABRIC_T0 - 300, FABRIC_T0 - 600);
+	$basic['attempted_at'] = FABRIC_T0;
+	$basic['error']        = 'timeout';
+	$extended = fabric_sample_row(CounterGroup::Extended, ['PortXmitData' => '1234'], null, FABRIC_T0);
+	fabric_queue_host([fabric_port_row(1)], [$basic, $extended]);
+	$query = fabric_query();
+	$index = FABRIC_NODE . ':1';
+
+	expect($query->answer(5, 'get', 'symbol_err', $index))->toBe('U')
+		->and($query->answer(5, 'get', 'symbol_err_rate', $index))->toBe('U')
+		->and($query->answer(5, 'get', 'link_downed_rate', $index))->toBe('U')
+		->and($query->answer(5, 'get', 'xmit_data', $index))->toBe('1234')
+		->and($query->answer(5, 'get', 'age', $index))->toBe('300');
+});
+
+it('keeps UFM age numeric as the extended sample goes stale', function () {
+	$sample = fabric_sample_row(CounterGroup::Extended, ['PortXmitPkts' => '123'], null, FABRIC_T0);
+	$sample['backend'] = 'ufm';
+	fabric_queue_host([fabric_port_row(1)], [$sample]);
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_fabric WHERE id'] = [[
+		'id' => 1, 'name' => 'ufm0', 'backend' => 'ufm', 'sweep_interval' => 300, 'ufm_url' => 'https://ufm.example.org',
+	]];
+	$index = FABRIC_NODE . ':1';
+	$fresh = fabric_query(FABRIC_T0 + 45);
+	$stale = fabric_query(FABRIC_T0 + 950);
+
+	expect($fresh->answer(5, 'get', 'xmit_pkts', $index))->toBe('123')
+		->and($fresh->answer(5, 'get', 'age', $index))->toBe('45')
+		->and($stale->answer(5, 'get', 'xmit_pkts', $index))->toBe('U')
+		->and($stale->answer(5, 'get', 'age', $index))->toBe('950');
+});
+
 it('answers never-sampled ports with U for every value, age included', function () {
 	fabric_queue_host([fabric_port_row(2, observed: 0)], []);
 
