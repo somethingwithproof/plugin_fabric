@@ -227,12 +227,13 @@ final class UfmParser {
 		$claimed = [];
 
 		foreach ($ports as $index => [$portGuid, $port, $item, $nodeGuid]) {
-			$peer = self::peerIndex($item, $port->remote, $addresses) ?? $port->remote?->key();
+			$claims = self::peerClaims($item, $port->remote, $addresses);
 			$unique = $addresses[$nodeGuid->text . ':' . $port->number] === $index
 				&& $addresses[$portGuid->text . ':' . $port->number] === $index;
-			$peers[$index] = $unique ? $peer : self::AMBIGUOUS;
+			$peers[$index] = $unique && $port->remote !== null && count($claims) === 1
+				? array_key_first($claims) : self::AMBIGUOUS;
 
-			if ($peer !== null && $peer !== self::AMBIGUOUS) {
+			foreach ($claims as $peer => $_) {
 				$claimed[$peer] = isset($claimed[$peer]) ? self::AMBIGUOUS : $index;
 			}
 		}
@@ -449,32 +450,40 @@ final class UfmParser {
 	}
 
 	/**
-	 * All reported peer identifiers must resolve to the same row. Null
-	 * means the peer was not returned, distinct from conflicting evidence.
+	 * Count aliases for the same row once. If the fields disagree, every
+	 * endpoint named by this row remains contested.
 	 *
 	 * @param array<array-key, mixed> $item
 	 * @param array<string, int> $addresses
+	 * @return array<int|string, true> Row indexes or addresses outside this response.
 	 */
-	private static function peerIndex(array $item, ?PortRef $peer, array $addresses): ?int {
-		if ($peer === null) {
-			return null;
-		}
-
-		$index = $addresses[$peer->key()] ?? null;
+	private static function peerClaims(array $item, ?PortRef $peer, array $addresses): array {
 		$named = self::parsePortName(self::str($item, 'peer'));
+		$keys  = [];
 
-		if ($named !== null && $named->port !== $peer->port) {
-			return self::AMBIGUOUS;
+		if ($named !== null) {
+			$keys[] = $named->key();
 		}
 
-		foreach ([Guid::tryFromString(self::str($item, 'peer_guid')), $named?->node] as $guid) {
-			if ($guid !== null && !$guid->equals($peer->node)
-				&& ($index === null || ($addresses[$guid->text . ':' . $peer->port] ?? null) !== $index)) {
-				return self::AMBIGUOUS;
-			}
+		if ($peer !== null) {
+			$keys[] = $peer->key();
 		}
 
-		return $index;
+		// An unavailable node GUID must not erase an explicit port GUID.
+		$guid = Guid::tryFromString(self::str($item, 'peer_guid'));
+		$port = $peer->port ?? self::parsePeerPort($item);
+
+		if ($guid !== null && $port !== null) {
+			$keys[] = $guid->text . ':' . $port;
+		}
+
+		$claims = [];
+
+		foreach ($keys as $key) {
+			$claims[$addresses[$key] ?? $key] = true;
+		}
+
+		return $claims;
 	}
 
 	/**

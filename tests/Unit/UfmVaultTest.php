@@ -252,6 +252,28 @@ it('withholds a UFM downgrade when peer identities conflict', function (array $c
 	'same local address'    => [['guid' => 'aa', 'peer_node_guid' => 'cc', 'peer' => 'cc_1'], false],
 ]);
 
+it('keeps endpoints contested when a third UFM row gives conflicting peer identifiers', function (array $claim) {
+	$common = [
+		'number' => 1, 'logical_state' => 'Active', 'active_width' => '1x', 'active_speed' => 'EDR',
+		'enabled_width' => ['1x', '4x'], 'enabled_speed' => ['EDR'],
+	];
+	$ports = [
+		['guid' => 'aa', 'peer_node_guid' => 'bb', 'peer' => 'bb_1'] + $common,
+		['guid' => 'bb', 'peer_node_guid' => 'aa', 'peer' => 'aa_1'] + $common,
+		['guid' => 'cc'] + $claim + $common,
+	];
+
+	foreach ((new UfmParser())->parsePorts($ports)['links']->records as $record) {
+		expect((new LinkStateEvaluator())->evaluate($record->link))->toBe(LinkCondition::Unknown);
+	}
+})->with([
+	'node GUID' => [['peer_node_guid' => 'bb', 'peer_guid' => 'dd', 'peer_port' => 1]],
+	'port GUID' => [['peer_node_guid' => 'dd', 'peer_guid' => 'bb', 'peer_port' => 1]],
+	'named port' => [['peer_node_guid' => 'bb', 'peer' => 'bb_1', 'peer_port' => 2]],
+	'direct port' => [['peer_node_guid' => 'bb', 'peer' => 'bb_2', 'peer_port' => 1]],
+	'unavailable node GUID' => [['peer_node_guid' => 'N/A', 'peer_guid' => 'bb', 'peer_port' => 1, 'peer' => 'dd_1']],
+]);
+
 it('rejects ambiguous UFM endpoints even when the other GUID is unique', function (string $shared, string $unique) {
 	$common = [
 		'number' => 1, 'peer_port' => 1, 'logical_state' => 'Active', 'active_width' => '1x', 'active_speed' => 'EDR',
