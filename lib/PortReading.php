@@ -27,8 +27,8 @@ namespace Somethingwithproof\Fabric;
  * Every value that cannot be stated is null, which the query prints as U,
  * never 0 (REQ-CTR-006, REQ-ALERT-002):
  *
- * - A counter or rate needs a current sample (observed within one and a
- *   half intervals): a repeated old value would read as an idle port. It is
+ * - A counter or rate needs a successful latest read within one and a
+ *   half intervals. A repeated old value would read as an idle port. It is
  *   unknown when the port does not support the counter, when the counter
  *   holds its cap, and in the sample at which it went down.
  * - Each counter comes from one group, chosen by what the port supports,
@@ -38,8 +38,8 @@ namespace Somethingwithproof\Fabric;
  *   counters, when the port says it supports extended counters at all.
  * - The state values need a link state that is not stale; degraded is
  *   unknown for a link below best with no enabled values to explain it.
- * - age is the seconds since the port's last basic sample and is numeric
- *   whenever the port was ever sampled.
+ * - age tracks the last basic sample for diagnostics. UFM stores all
+ *   counters in the extended group.
  */
 final readonly class PortReading {
 	/** Wide constant for PortReading. */
@@ -54,6 +54,7 @@ final readonly class PortReading {
 	 * @param ?Sample $basic
 	 * @param ?Sample $extended
 	 * @param Clock $clock
+	 * @param Backend $backend
 	 */
 	public function __construct(
 		public Node $node,
@@ -62,6 +63,7 @@ final readonly class PortReading {
 		public ?Sample $basic,
 		public ?Sample $extended,
 		private Clock $clock,
+		private Backend $backend = Backend::Diags,
 	) {
 	}
 
@@ -188,7 +190,8 @@ final readonly class PortReading {
 	 * @return ?string
 	 */
 	private function age(): ?string {
-		$at = $this->basic->observedAt ?? 0;
+		$sample = $this->backend === Backend::Ufm ? $this->extended : $this->basic;
+		$at     = $sample->observedAt ?? 0;
 
 		return $at > 0 ? (string) max(0, $this->clock->now() - $at) : null;
 	}
@@ -200,7 +203,8 @@ final readonly class PortReading {
 	 * @return bool
 	 */
 	private function current(Sample $sample): bool {
-		return (new FreshnessEvaluator($this->clock))->evaluate($sample->observedAt, $this->interval) === Freshness::Current;
+		return $sample->error === ''
+			&& (new FreshnessEvaluator($this->clock))->evaluate($sample->observedAt, $this->interval) === Freshness::Current;
 	}
 
 	/**
