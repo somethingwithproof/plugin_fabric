@@ -44,7 +44,7 @@ function fabric_fixture(string $name): string {
 }
 
 // REQ-TEST-004
-it('parses generated fabrics of 100, 1,000, and 10,000 ports whole', function (int $cas) {
+it('parses dense generated fabrics without losing nodes or ports', function (int $cas) {
 	$fabric   = FabricGenerator::forCas($cas);
 	$topology = (new IbnetdiscoverParser())->parse($fabric->ibnetdiscover());
 	$links    = (new IblinkinfoParser())->parse($fabric->iblinkinfo());
@@ -54,11 +54,42 @@ it('parses generated fabrics of 100, 1,000, and 10,000 ports whole', function (i
 		->and($topology->duplicates)->toBe([])
 		->and(count($links->records))->toBe(array_sum(array_column($fabric->nodes, 'ports')))
 		->and($links->skipped)->toBe([]);
-})->with(['100 ports' => [44], '1,000 ports' => [470], '10,000 ports' => [4850]]);
+})->with([[44], [470], [4850]]);
 
-it('counts the generated fabric sizes as their names say', function (int $cas, int $ports) {
-	expect(FabricGenerator::forCas($cas)->portCount())->toBeGreaterThanOrEqual($ports);
-})->with([[44, 100], [470, 1000], [4850, 10000]]);
+it('generates the exact number of watched ports', function (int $cas, int $ports) {
+	// Each leaf contributes 36 switch ports and 14 linked adapter ports.
+	$fabric   = FabricGenerator::forCas($cas, 14);
+	$topology = (new IbnetdiscoverParser())->parse($fabric->ibnetdiscover());
+	$links    = (new IblinkinfoParser())->parse($fabric->iblinkinfo());
+	$expected = [];
+	$reported = [];
+
+	// Link discovery can match every switch port, but only adapter ports
+	// that topology discovery identified by GUID. See tests/bin/scale.php.
+	foreach ($topology->nodes as $node) {
+		if ($node->type === NodeType::Switch) {
+			assert($node->port0Guid !== null);
+			for ($port = 1; $port <= $node->portCount; $port++) {
+				$expected[$node->port0Guid->text . ':' . $port] = true;
+			}
+		} else {
+			foreach ($node->ports as $number => $port) {
+				assert($port->portGuid !== null);
+				$expected[$port->portGuid->text . ':' . $number] = true;
+			}
+		}
+	}
+
+	foreach ($links->records as $record) {
+		$reported[$record->portGuid->text . ':' . $record->port] = true;
+	}
+
+	expect($topology->duplicates)->toBe([])
+		->and($links->skipped)->toBe([])
+		->and(count($reported))->toBe(count($links->records))
+		->and(count($expected))->toBe($ports)
+		->and(array_diff_key($expected, $reported))->toBe([]);
+})->with([[28, 100], [280, 1000], [2800, 10000]]);
 
 it('takes identity from node GUIDs and records type, ports, and neighbors', function () {
 	$topology = (new IbnetdiscoverParser())->parse(fabric_fixture('ibnetdiscover-small.txt'));

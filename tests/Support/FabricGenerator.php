@@ -92,14 +92,6 @@ final class FabricGenerator {
 		return $fabric;
 	}
 
-	/**
-	 * Connected port ends, counted on both sides, plus the down adapter
-	 * ports: what a sweep reads.
-	 */
-	public function portCount(): int {
-		return count($this->links) + count($this->portGuids);
-	}
-
 	public function link(int $a, int $pa, int $b, int $pb): void {
 		$this->links[$a . ':' . $pa] = [$b, $pb];
 		$this->links[$b . ':' . $pb] = [$a, $pa];
