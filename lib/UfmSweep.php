@@ -67,7 +67,7 @@ final class UfmSweep {
 			if ($ifDue) {
 				$row = $health->find($fabric->id);
 
-				if ($row !== null && Row::int($row, 'discovery_attempt') > $this->clock->now() - intdiv($fabric->interval, 2)) {
+				if ($row !== null && !$fabric->sweepDue(Row::int($row, 'discovery_attempt'), $this->clock->now())) {
 					return 0;
 				}
 			}

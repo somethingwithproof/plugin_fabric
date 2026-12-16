@@ -66,7 +66,7 @@ final class CounterSweep {
 	public function due(Fabric $fabric, Node $node): ?bool {
 		$last = (new NodeSweepRepository($this->connection))->lastAttempt($node->id);
 
-		return $last === null ? null : $last <= $this->clock->now() - intdiv($fabric->interval, 2);
+		return $last === null ? null : $fabric->sweepDue($last, $this->clock->now());
 	}
 
 	/**
@@ -164,6 +164,17 @@ final class CounterSweep {
 			$result->skipped = $result->total;
 
 			return;
+		}
+
+		// Treat attempts from before a clock rollback as pending in both
+		// resume queues. Otherwise a failing port with a corrected timestamp
+		// can consume every budget before an unread port gets a turn.
+		$now = $this->clock->now();
+
+		foreach ($previous as $key => $row) {
+			if ($fabric->beyondSkew(Row::int($row, 'attempted_at'), $now)) {
+				$previous[$key]['attempted_at'] = 0;
+			}
 		}
 
 		// Existing attempt timestamps are the resume position. A capped run

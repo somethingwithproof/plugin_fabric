@@ -34,6 +34,7 @@ use Somethingwithproof\Fabric\Settings;
 use Somethingwithproof\Fabric\SweepOutcome;
 use Somethingwithproof\Fabric\Tests\FabricGenerator;
 use Somethingwithproof\Fabric\Tests\Scratch;
+use Somethingwithproof\Fabric\TopologySweep;
 
 require_once dirname(__DIR__) . '/Support/FabricGenerator.php';
 
@@ -103,10 +104,10 @@ function fabric_node(string $type, int $lid): Node {
  * ToolDirectory's checks for the test account. The scripted runner never
  * runs anything from it.
  */
-function fabric_sweeper(ProcessRunner $runner, array $settings = []): CounterSweep {
+function fabric_sweeper(ProcessRunner $runner, array $settings = [], int $now = 1_800_000_000): CounterSweep {
 	$dir = (string) realpath($GLOBALS['__fabric_scratch']->dir);
 
-	return new CounterSweep(false, new FixedClock(1_800_000_000), $runner, Settings::fromRow($settings + ['fabric_tool_dir' => $dir]), (int) fileowner($dir));
+	return new CounterSweep(false, new FixedClock($now), $runner, Settings::fromRow($settings + ['fabric_tool_dir' => $dir]), (int) fileowner($dir));
 }
 
 /**
@@ -314,6 +315,42 @@ it('logs the failure with a cleaned stderr excerpt and never the output', functi
 		->and($messages)->not->toContain('PortXmitData');
 });
 
+it('schedules discovery and counters consistently across clock corrections', function (int $offset, bool $due) {
+	$now    = 1_800_000_000;
+	$clock  = new FixedClock($now);
+	$runner = new ScriptedRunner(FabricGenerator::forCas(1));
+	$fabric = fabric_sweep_fabric();
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM plugin_fabric_fabric' => [[
+			'id' => 1, 'name' => 'ib0', 'backend' => 'diags', 'poller_id' => 1, 'sweep_interval' => $fabric->interval,
+			'adapter' => 'mlx5_0', 'adapter_port' => 1, 'admin_state' => 'enabled',
+		]],
+		'FROM plugin_fabric_health'     => [['discovery_attempt' => $now + $offset]],
+		'FROM plugin_fabric_node_sweep' => [['last_attempt' => $now + $offset]],
+	];
+
+	expect((new FabricRepository(false, $clock))->dueForPoller(1))->toBe($due ? [1] : [])
+		->and((new TopologySweep(false, $clock, $runner, Settings::fromRow([])))->due($fabric))->toBe($due)
+		->and(fabric_sweeper($runner)->due($fabric, fabric_node('switch', 1)))->toBe($due);
+})->with([
+	'half an interval elapsed' => [-150, true],
+	'recent attempt'           => [-149, false],
+	'one interval ahead'       => [300, false],
+	'beyond tolerated skew'    => [301, true],
+]);
+
+it('records new samples under the node claim after the clock rolls back', function () {
+	fabric_queue_ports([1 => 0]);
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_node_sweep'] = [['last_attempt' => 1_800_003_600]];
+	$runner = new ScriptedRunner(FabricGenerator::forCas(1));
+	$result = fabric_sweeper($runner)->run(fabric_sweep_fabric(), fabric_node('switch', 1), 'test', true);
+
+	expect($result?->read)->toBe(1)
+		->and(fabric_writes('INSERT INTO plugin_fabric_node_sweep')[0]['params'])->toBe([9, 1_800_000_000])
+		->and(fabric_writes('INSERT INTO plugin_fabric_sample'))->toHaveCount(2)
+		->and(fabric_writes('UPDATE plugin_fabric_claim SET expires_at = 0'))->toHaveCount(1);
+});
+
 it('sweeps nothing when another sweep finished the node between the due check and the claim', function () {
 	fabric_queue_ports([1 => 0]);
 	// The claim is taken; the node was swept just now by the other caller.
@@ -378,6 +415,41 @@ it('resumes with ports left unread by a previous capped sweep', function () {
 	expect(array_slice($runner->argv[0], -2))->toBe(['3', '1'])
 		->and(array_slice($next->argv[0], -2))->toBe(['4', '2']);
 });
+
+it('advances past a failing port after a clock rollback exhausts the sweep budget', function () {
+	fabric_queue_ports([1 => 3, 2 => 4]);
+	$rows = [
+		['port_number' => 1, 'counter_group' => 'basic', 'attempted_at' => 1_800_003_600],
+		['port_number' => 2, 'counter_group' => 'basic', 'attempted_at' => 1_800_003_601],
+	];
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_sample'] = $rows;
+	$settings = ['fabric_failure_budget' => '1'];
+	$runner   = new ScriptedRunner(FabricGenerator::forCas(1), modes: [3 => 'timeout']);
+	$first    = fabric_sweeper($runner, $settings)->run(fabric_sweep_fabric(), fabric_node('ca', 0), 'test', true);
+	expect($first?->failed)->toBe(1)->and($first->skipped)->toBe(1);
+
+	// Only the failing port was tried before the budget ran out.
+	$rows[0]['attempted_at'] = fabric_writes('INSERT INTO plugin_fabric_sample')[0]['params'][3];
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_sample'] = $rows;
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_node_sweep'] = [['last_attempt' => 1_800_000_000]];
+	$next   = new ScriptedRunner(FabricGenerator::forCas(1), modes: [3 => 'timeout']);
+	$result = fabric_sweeper($next, $settings, 1_800_000_300)->run(fabric_sweep_fabric(), fabric_node('ca', 0), 'next', true);
+
+	expect(array_slice($next->argv[0], -2))->toBe(['4', '2'])
+		->and($result?->read)->toBe(1);
+});
+
+it('resumes a counter group only beyond the allowed clock skew', function (int $ahead, bool $extendedFirst) {
+	fabric_queue_ports([1 => 0]);
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_sample'] = [
+		['port_number' => 1, 'counter_group' => 'basic', 'attempted_at' => 1_799_999_700, 'cap_mask' => 0x1600],
+		['port_number' => 1, 'counter_group' => 'extended', 'attempted_at' => 1_800_000_000 + $ahead],
+	];
+	$runner = new ScriptedRunner(FabricGenerator::forCas(1));
+	fabric_sweeper($runner)->run(fabric_sweep_fabric(), fabric_node('switch', 1), 'test', true);
+
+	expect(in_array('-x', $runner->argv[0], true))->toBe($extendedFirst);
+})->with([[300, false], [301, true]]);
 
 it('reads extended counters before repeating a newer basic sweep', function () {
 	fabric_queue_ports([1 => 0, 2 => 0]);
