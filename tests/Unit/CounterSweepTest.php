@@ -34,6 +34,7 @@ use Somethingwithproof\Fabric\Settings;
 use Somethingwithproof\Fabric\SweepOutcome;
 use Somethingwithproof\Fabric\Tests\FabricGenerator;
 use Somethingwithproof\Fabric\Tests\Scratch;
+use Somethingwithproof\Fabric\TopologySweep;
 
 require_once dirname(__DIR__) . '/Support/FabricGenerator.php';
 
@@ -312,6 +313,42 @@ it('logs the failure with a cleaned stderr excerpt and never the output', functi
 	expect($messages)->toContain('perfquery: exit_status, exit 255')
 		->and($messages)->toContain('ibwarn: mad_rpc failed')
 		->and($messages)->not->toContain('PortXmitData');
+});
+
+it('schedules discovery and counters consistently across clock corrections', function (int $offset, bool $due) {
+	$now    = 1_800_000_000;
+	$clock  = new FixedClock($now);
+	$runner = new ScriptedRunner(FabricGenerator::forCas(1));
+	$fabric = fabric_sweep_fabric();
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM plugin_fabric_fabric' => [[
+			'id' => 1, 'name' => 'ib0', 'backend' => 'diags', 'poller_id' => 1, 'sweep_interval' => $fabric->interval,
+			'adapter' => 'mlx5_0', 'adapter_port' => 1, 'admin_state' => 'enabled',
+		]],
+		'FROM plugin_fabric_health'     => [['discovery_attempt' => $now + $offset]],
+		'FROM plugin_fabric_node_sweep' => [['last_attempt' => $now + $offset]],
+	];
+
+	expect((new FabricRepository(false, $clock))->dueForPoller(1))->toBe($due ? [1] : [])
+		->and((new TopologySweep(false, $clock, $runner, Settings::fromRow([])))->due($fabric))->toBe($due)
+		->and(fabric_sweeper($runner)->due($fabric, fabric_node('switch', 1)))->toBe($due);
+})->with([
+	'half an interval elapsed' => [-150, true],
+	'recent attempt'           => [-149, false],
+	'one interval ahead'       => [300, false],
+	'beyond tolerated skew'    => [301, true],
+]);
+
+it('records new samples under the node claim after the clock rolls back', function () {
+	fabric_queue_ports([1 => 0]);
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_node_sweep'] = [['last_attempt' => 1_800_003_600]];
+	$runner = new ScriptedRunner(FabricGenerator::forCas(1));
+	$result = fabric_sweeper($runner)->run(fabric_sweep_fabric(), fabric_node('switch', 1), 'test', true);
+
+	expect($result?->read)->toBe(1)
+		->and(fabric_writes('INSERT INTO plugin_fabric_node_sweep')[0]['params'])->toBe([9, 1_800_000_000])
+		->and(fabric_writes('INSERT INTO plugin_fabric_sample'))->toHaveCount(2)
+		->and(fabric_writes('UPDATE plugin_fabric_claim SET expires_at = 0'))->toHaveCount(1);
 });
 
 it('sweeps nothing when another sweep finished the node between the due check and the claim', function () {

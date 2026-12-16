@@ -109,7 +109,7 @@ final class FabricRepository {
 
 			$row = $health->find($fabric->id);
 
-			if ($row === null || Row::int($row, 'discovery_attempt') <= $now - intdiv($fabric->interval, 2)) {
+			if ($row === null || $fabric->sweepDue(Row::int($row, 'discovery_attempt'), $now)) {
 				$due[] = $fabric->id;
 			}
 		}

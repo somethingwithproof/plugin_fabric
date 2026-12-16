@@ -66,7 +66,7 @@ final class CounterSweep {
 	public function due(Fabric $fabric, Node $node): ?bool {
 		$last = (new NodeSweepRepository($this->connection))->lastAttempt($node->id);
 
-		return $last === null ? null : $last <= $this->clock->now() - intdiv($fabric->interval, 2);
+		return $last === null ? null : $fabric->sweepDue($last, $this->clock->now());
 	}
 
 	/**

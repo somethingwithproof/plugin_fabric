@@ -136,6 +136,10 @@ it('runs UfmSweep across happy path, ifDue skip, claim loss, transport/parse/cre
 	$GLOBALS['__fabric_db_rows'] = $baseRows + ['FROM plugin_fabric_health' => [['discovery_attempt' => $now - 10]]];
 	expect($sweep->run($fabric, 'holder-1', true))->toBe(0);
 
+	// The recheck under the claim must also allow recovery after clock rollback.
+	$GLOBALS['__fabric_db_rows'] = $baseRows + ['FROM plugin_fabric_health' => [['discovery_attempt' => $now + $fabric->interval + 1]]];
+	expect($sweep->run($fabric, 'holder-1', true))->toBe(1);
+
 	// Transport, parse, and counter errors return 0 cleanly.
 	$GLOBALS['__fabric_db_rows'] = $baseRows;
 

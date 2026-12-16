@@ -48,7 +48,7 @@ final class TopologySweep {
 	}
 
 	/**
-	 * Due when the last discovery attempt is at least half an interval old,
+	 * Due after half an interval or a clock rollback beyond the skew limit,
 	 * so a sweep started from the script server each polling cycle keeps
 	 * the inventory no older than the interval.
 	 */
@@ -59,7 +59,7 @@ final class TopologySweep {
 			return null;
 		}
 
-		return Row::int($row, 'discovery_attempt') <= $this->clock->now() - intdiv($fabric->interval, 2);
+		return $fabric->sweepDue(Row::int($row, 'discovery_attempt'), $this->clock->now());
 	}
 
 	/**

@@ -78,6 +78,17 @@ final readonly class Fabric {
 	}
 
 	/**
+	 * Retry after half an interval (ADR 0008). A clock rollback can leave
+	 * an attempt beyond the one interval of skew FreshnessEvaluator allows.
+	 * Such a stale timestamp must not delay the next sweep.
+	 */
+	public function sweepDue(int $attempt, int $now): bool {
+		$age = $now - $attempt;
+
+		return $age >= intdiv($this->interval, 2) || $age < -$this->interval;
+	}
+
+	/**
 	 * On main poller.
 	 *
 	 * @return bool
