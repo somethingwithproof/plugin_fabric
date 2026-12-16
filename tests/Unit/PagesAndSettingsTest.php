@@ -299,12 +299,21 @@ it('does not present an expired remote link as up when counters are current', fu
 
 	expect($render())->toContain('>Up<', 'active/linkup', '4X EDR');
 	$clock->advance(1);
-	expect($render())->toContain('stale', 'current, 11 seconds ago')->not->toContain('>Up<', 'active/linkup', '4X EDR');
+	expect($render())->toContain('>Unknown or stale<', 'current, 11 seconds ago')->not->toContain('>Up<', 'active/linkup', '4X EDR');
 
 	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_port'][0]['link_observed_at'] = $clock->now() + 301;
-	expect($render())->toContain('stale')->not->toContain('>Up<');
+	expect($render())->toContain('>Unknown or stale<')->not->toContain('>Up<');
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_port'][0]['link_observed_at'] = 0;
+	expect($render())->toContain('>Never<')->not->toContain('>Up<');
 	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_port'][0]['link_observed_at'] = $clock->now();
 	expect($render())->toContain('>Up<', 'active/linkup')->not->toContain('stale');
+
+	// A missing fabric must not silently turn a 60 s interval into 300 s.
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_fabric'][0]['sweep_interval'] = 60;
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_port'][0]['link_observed_at'] = $clock->now() - 300;
+	expect($render())->toContain('>Unknown or stale<')->not->toContain('>Up<');
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_fabric'] = [];
+	expect($render())->toContain('The fabric inventory could not be read.')->not->toContain('>Up<', 'active/linkup');
 });
 
 it('renders HealthPage with objects, warnings, sweep failures, and error states', function () {
@@ -364,7 +373,7 @@ it('renders HealthPage with objects, warnings, sweep failures, and error states'
 	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_health'][0]['discovery_success'] = $now;
 	ob_start();
 	$page->render();
-	expect((string) ob_get_clean())->toContain('ib-main: Link Read / stale', '>stale<');
+	expect((string) ob_get_clean())->toContain('ib-main: Link Read / Unknown or stale', '>Unknown or stale<');
 
 	// Undiscovered enabled fabric describes waiting for automatic sweep rather than manual command.
 	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_health'] = [[

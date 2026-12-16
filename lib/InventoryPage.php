@@ -204,13 +204,13 @@ final class InventoryPage {
 		$ports   = $this->nodes->ports($node->id);
 		$samples = $this->samples->forNode($node->id);
 
-		if ($ports === null || $samples === null) {
+		if ($fabric === null || $ports === null || $samples === null) {
 			$this->failure();
 
 			return;
 		}
 
-		$ageGroup = $fabric?->backend === Backend::Ufm ? CounterGroup::Extended : CounterGroup::Basic;
+		$ageGroup = $fabric->backend === Backend::Ufm ? CounterGroup::Extended : CounterGroup::Basic;
 		$observed = [];
 		$validity = [];
 
@@ -231,7 +231,7 @@ final class InventoryPage {
 		$now       = $this->clock->now();
 		$evaluator = new LinkStateEvaluator();
 		$freshness = new FreshnessEvaluator($this->clock);
-		$interval  = $fabric->interval ?? Fabric::DEFAULT_INTERVAL;
+		$interval  = $fabric->interval;
 
 		html_start_box(html_escape(__('Fabric Node: %s', $node->label(), 'fabric')), '100%', '', '3', 'center', '');
 		print Format::header([__('Port', 'fabric'), __('Link', 'fabric'), __('State', 'fabric'), __('Active', 'fabric'), __('Best Both Ends Support', 'fabric'), __('Remote', 'fabric'), __('Counters', 'fabric'), __('Counter Validity', 'fabric'), __('Graphs', 'fabric')]);
@@ -251,11 +251,11 @@ final class InventoryPage {
 			$cells = Format::row([
 				(string) $port->number,
 				$port->presence === Presence::Present ? $evaluator->evaluate($link)->label() : __('Missing', 'fabric'),
-				$age->usable() || $port->presence !== Presence::Present ? $state : $age->value,
+				$age->usable() || $port->presence !== Presence::Present ? $state : Format::freshness($age),
 				self::widthSpeed($link->activeWidth, $link->activeSpeed),
 				self::widthSpeed($link->bestWidth, $link->bestSpeed),
 				$port->remote?->key() ?? '-',
-				$seen > 0 ? $freshness->evaluate($seen, $interval)->value . ', ' . Format::age($seen, $now) : __('Never', 'fabric'),
+				$seen > 0 ? Format::freshness($freshness->evaluate($seen, $interval)) . ', ' . Format::age($seen, $now) : __('Never', 'fabric'),
 				self::validity($validity[$port->number] ?? [], $now),
 			]);
 

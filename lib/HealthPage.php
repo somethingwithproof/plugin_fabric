@@ -157,13 +157,13 @@ final class HealthPage {
 			$state   = $fabric->enabled() ? $freshness->evaluate($success, $fabric->interval) : null;
 
 			if ($state !== null && !$state->usable()) {
-				$warnings[] = __('Fabric %s: the inventory is %s; the last successful discovery was %s.', $fabric->name, $state->value, Format::age($success, $now), 'fabric');
+				$warnings[] = __('Fabric %s: the inventory is %s; the last successful discovery was %s.', $fabric->name, Format::freshness($state), Format::age($success, $now), 'fabric');
 			}
 
 			$links = $freshness->evaluate(Row::int($row, 'links_success'), $fabric->interval);
 
 			if ($state?->usable() && !$links->usable() && Row::string($row, 'links_error') === '') {
-				$warnings[] = $fabric->name . ': ' . __('Link Read', 'fabric') . ' / ' . $links->value;
+				$warnings[] = $fabric->name . ': ' . __('Link Read', 'fabric') . ' / ' . Format::freshness($links);
 			}
 
 			if (!$this->remoteEnabled && !$fabric->onMainPoller()) {
@@ -290,7 +290,7 @@ final class HealthPage {
 		}
 
 		return $freshness !== null && !$freshness->usable()
-			? $freshness->value
+			? Format::freshness($freshness)
 			: __('OK, %s s', number_format(Row::float($row, $prefix . '_duration') ?? 0.0, 2), 'fabric');
 	}
 }
