@@ -56,7 +56,7 @@ jobs:
     - name: Lint PHP 8.0 entry points
       uses: somethingwithproof/.github/actions/plugin-lint@110dcf903fe4824a8844bc9c320ae3f99805f8f7 # v1.1.0
       with:
-        paths: '*.php include/*.php locales/*.php scripts/*.php tests/bin/*.php'
+        paths: '*.php cli/*.php include/*.php locales/*.php scripts/*.php tests/bin/*.php'
 
   integration-test:
     name: PHP ${{ matrix.php }} on Cacti ${{ matrix.cacti }}
