@@ -157,7 +157,13 @@ final class HealthPage {
 			$state   = $fabric->enabled() ? $freshness->evaluate($success, $fabric->interval) : null;
 
 			if ($state !== null && !$state->usable()) {
-				$warnings[] = __('Fabric %s: the inventory is %s; the last successful discovery was %s.', $fabric->name, $state->value, Format::age($success, $now), 'fabric');
+				$warnings[] = __('Fabric %s: the inventory is %s; the last successful discovery was %s.', $fabric->name, Format::freshness($state), Format::age($success, $now), 'fabric');
+			}
+
+			$links = $freshness->evaluate(Row::int($row, 'links_success'), $fabric->interval);
+
+			if ($state?->usable() && !$links->usable() && Row::string($row, 'links_error') === '') {
+				$warnings[] = $fabric->name . ': ' . __('Link Read', 'fabric') . ' / ' . Format::freshness($links);
 			}
 
 			if (!$this->remoteEnabled && !$fabric->onMainPoller()) {
@@ -186,10 +192,10 @@ final class HealthPage {
 				$fabric->name . ($fabric->enabled() ? '' : ' (' . __('disabled', 'fabric') . ')'),
 				Format::age(Row::int($row, 'discovery_attempt'), $now),
 				Format::age($success, $now),
-				self::step($row, 'discovery'),
+				self::step($row, 'discovery', $state),
 				Row::int($row, 'nodes_seen') . ' / ' . Row::int($row, 'ports_seen'),
 				Format::age(Row::int($row, 'links_attempt'), $now),
-				self::step($row, 'links'),
+				self::step($row, 'links', $fabric->enabled() ? $links : null),
 				(string) Row::int($row, 'links_unmatched'),
 				(string) Row::int($row, 'links_skipped'),
 				implode(', ', array_map(static fn (string $k, int $v): string => "$k $v", array_keys($outcomes), $outcomes)),
@@ -272,13 +278,19 @@ final class HealthPage {
 	/**
 	 * @param array<array-key, mixed> $row
 	 */
-	private static function step(array $row, string $prefix): string {
+	private static function step(array $row, string $prefix, ?Freshness $freshness): string {
 		if (Row::int($row, $prefix . '_attempt') === 0) {
 			return '-';
 		}
 
 		$error = CommandError::tryFrom(Row::string($row, $prefix . '_error'));
 
-		return $error !== null ? $error->message() : __('OK, %s s', number_format(Row::float($row, $prefix . '_duration') ?? 0.0, 2), 'fabric');
+		if ($error !== null) {
+			return $error->message();
+		}
+
+		return $freshness !== null && !$freshness->usable()
+			? Format::freshness($freshness)
+			: __('OK, %s s', number_format(Row::float($row, $prefix . '_duration') ?? 0.0, 2), 'fabric');
 	}
 }

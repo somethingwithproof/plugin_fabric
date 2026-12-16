@@ -175,7 +175,7 @@ final class DoctorProvider {
 					? sprintf('%d enabled fabrics have discovery failures', $failedFabrics)
 					: ($staleFabrics > 0
 						? sprintf('%d enabled fabrics have stale or degraded observations', $staleFabrics)
-						: 'All enabled fabrics have current discovery and link state')),
+						: 'All enabled fabrics have usable discovery and link state')),
 			'details'     => sprintf('%d degraded ports, %d nodes in Cacti maintenance.', $summary['degraded_ports'], $summary['nodes_in_maintenance']),
 			'remediation' => $freshStatus === 'ok' ? '' : 'Inspect Fabric discovery logs and poller_fabric.php execution on affected pollers.',
 		];

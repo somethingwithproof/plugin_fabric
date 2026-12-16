@@ -29,6 +29,7 @@ use Somethingwithproof\Fabric\FabricHealthRepository;
 use Somethingwithproof\Fabric\FabricRepository;
 use Somethingwithproof\Fabric\FixedClock;
 use Somethingwithproof\Fabric\HealthEvaluator;
+use Somethingwithproof\Fabric\MaintMaintenance;
 use Somethingwithproof\Fabric\NodeRepository;
 use Somethingwithproof\Fabric\NodeSweepRepository;
 use Somethingwithproof\Fabric\RelinkRepository;
@@ -54,7 +55,7 @@ it('honors Cacti Maint maintenance windows in health evaluation and port error r
 		]],
 		'FROM plugin_fabric_health'     => [[
 			'fabric_id' => 1, 'discovery_attempt' => $now - 30, 'discovery_success' => $now - 30,
-			'discovery_error' => '', 'links_error' => '',
+			'discovery_error' => '', 'links_success' => $now - 30, 'links_error' => '',
 		]],
 		'FROM plugin_fabric_node '      => [[
 			'id' => 10, 'fabric_id' => 1, 'guid' => '0x0002c90300a00000', 'node_type' => 'switch',
@@ -64,7 +65,7 @@ it('honors Cacti Maint maintenance windows in health evaluation and port error r
 		'FROM plugin_fabric_port'       => [[
 			'node_id' => 10, 'port_number' => 1, 'presence' => 'present',
 			'logical_state' => 'active', 'phys_state' => 'linkup',
-			'active_width' => 1, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1,
+			'active_width' => 1, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1, 'link_observed_at' => $now,
 		]],
 		'FROM plugin_fabric_sample'     => [],
 		'FROM plugin_fabric_relink'     => [],
@@ -98,6 +99,99 @@ it('honors Cacti Maint maintenance windows in health evaluation and port error r
 	$errors = $eval->portErrors(null, 50, static fn (int $h): bool => $h === 42, false);
 	expect($errors)->toHaveCount(1)
 		->and($errors[0]['inMaintenance'])->toBeTrue();
+});
+
+function fabric_test_link_health(FixedClock $clock): HealthEvaluator {
+	return new HealthEvaluator(
+		new FabricRepository(false, $clock),
+		new NodeRepository(false),
+		new FabricHealthRepository(false),
+		new NodeSweepRepository(false),
+		new RelinkRepository(false, $clock),
+		new SampleRepository(false),
+		$clock,
+		new MaintMaintenance(),
+		Settings::fromRow([]),
+		new Schema(false),
+	);
+}
+
+it('keeps a remote fabric in warning until link reads resume after discovery', function (?int $offset, string $status) {
+	$now   = 1800000000;
+	$clock = new FixedClock($now);
+	$last  = $offset === null ? 0 : $now + $offset;
+
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM settings'             => [['value' => (string) Schema::VERSION]],
+		'FROM plugin_fabric_fabric' => [[
+			'id' => 1, 'name' => 'ib-remote', 'backend' => 'diags', 'poller_id' => 3,
+			'sweep_interval' => 300, 'adapter' => 'mlx5_0', 'adapter_port' => 1, 'admin_state' => 'enabled',
+		]],
+		// A lost sweep claim can leave the last successful link read untouched.
+		'FROM plugin_fabric_health' => [[
+			'fabric_id' => 1, 'discovery_attempt' => $now, 'discovery_success' => $now,
+			'links_attempt' => $last, 'links_success' => $last, 'links_error' => '',
+		]],
+	];
+	$eval   = fabric_test_link_health($clock);
+	$doctor = new DoctorProvider($eval);
+	$report = $eval->evaluate();
+	expect($report['status'])->toBe($status)
+		->and($report['fabrics'][0]['status'])->toBe($status)
+		->and($report['fabrics'][0]['freshness'])->toBe('current')
+		->and($doctor->checks()[1]['status'])->toBe($status === 'pass' ? 'ok' : 'warn');
+
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_health'][0]['links_attempt'] = $now;
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_health'][0]['links_success'] = $now;
+	expect($doctor->checks()[1]['status'])->toBe('ok')
+		->and($eval->evaluate()['warnings'])->toBe([]);
+})->with([
+	'never read'           => [null, 'warn'],
+	'three intervals'      => [-900, 'pass'],
+	'stale'                => [-901, 'warn'],
+	'one interval ahead'   => [300, 'pass'],
+	'after clock rollback' => [301, 'warn'],
+]);
+
+it('does not count a skipped port as healthy or degraded from an expired link state', function () {
+	$now = 1800000000;
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM settings'             => [['value' => (string) Schema::VERSION]],
+		'FROM plugin_fabric_fabric' => [[
+			'id' => 1, 'name' => 'ib-remote', 'backend' => 'diags', 'poller_id' => 3,
+			'sweep_interval' => 300, 'adapter' => 'mlx5_0', 'adapter_port' => 1, 'admin_state' => 'enabled',
+		]],
+		'FROM plugin_fabric_health' => [[
+			'fabric_id' => 1, 'discovery_success' => $now, 'links_success' => $now, 'links_skipped' => 1,
+		]],
+		'FROM plugin_fabric_node ' => [[
+			'id' => 10, 'fabric_id' => 1, 'guid' => '0x0002c90300a00000', 'node_type' => 'switch',
+			'port_count' => 36, 'host_id' => 42, 'presence' => 'present', 'identity' => 'ok',
+		]],
+		'FROM plugin_fabric_port' => [[
+			'node_id' => 10, 'port_number' => 1, 'presence' => 'present', 'link_observed_at' => $now - 901,
+			'logical_state' => 'active', 'phys_state' => 'linkup',
+			'active_width' => 4, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1,
+		]],
+	];
+	$eval   = fabric_test_link_health(new FixedClock($now));
+	$errors = static fn () => $eval->portErrors(1, 50, static fn (int $id): bool => $id === 42, false);
+	expect((new DoctorProvider($eval))->checks()[1]['status'])->toBe('warn');
+
+	$port = &$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_port'][0];
+	$port['active_width'] = 1;
+	expect($eval->evaluate()['summary']['degraded_ports'])->toBe(0)
+		->and($errors())->toBe([]);
+
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_sample'] = [['port_number' => 1, 'counter_group' => 'basic', 'error' => 'timeout']];
+	expect($errors()[0])->toMatchArray(['linkCondition' => 'unknown', 'sampleError' => 'timeout']);
+
+	$port['link_observed_at'] = $now;
+	expect($eval->evaluate()['summary']['degraded_ports'])->toBe(1)
+		->and($errors()[0]['linkCondition'])->toBe('below_best');
+	$port['active_width'] = 4;
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_sample'] = [];
+	expect($eval->evaluate()['status'])->toBe('pass');
 });
 
 it('registers read-only MCP abilities gated by View realm and Doctor + CasC providers', function () {
@@ -234,7 +328,7 @@ it('registers decoupled doctor_register_debug_info and api_register_resources ho
 		]],
 		'FROM plugin_fabric_health'     => [[
 			'fabric_id' => 1, 'discovery_attempt' => $now - 30, 'discovery_success' => $now - 30,
-			'discovery_error' => '', 'links_error' => '',
+			'discovery_error' => '', 'links_success' => $now - 30, 'links_error' => '',
 		]],
 		'FROM plugin_fabric_node '      => [[
 			'id' => 10, 'fabric_id' => 1, 'guid' => '0x0002c90300a00000', 'node_type' => 'switch',
@@ -244,7 +338,7 @@ it('registers decoupled doctor_register_debug_info and api_register_resources ho
 		'FROM plugin_fabric_port'       => [[
 			'node_id' => 10, 'port_number' => 1, 'presence' => 'present',
 			'logical_state' => 'active', 'phys_state' => 'linkup',
-			'active_width' => 1, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1,
+			'active_width' => 1, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1, 'link_observed_at' => $now,
 		]],
 		'FROM plugin_fabric_sample'     => [],
 		'FROM plugin_fabric_relink'     => [],
@@ -439,7 +533,7 @@ it('restricts Admin callbacks in abilities and API hooks to the Fabric Admin rea
 
 	// Unmapped degraded node must be hidden from View-only user 5 and visible to Admin user 9
 	// across BOTH fabric_abilities_register and fabric_api_register_resources.
-	$now                         = 1800000000;
+	$now                         = time();
 	$GLOBALS['__fabric_db_rows'] = [
 		'FROM plugin_realms'        => [
 			['id' => 2, 'file' => 'fabric.php'],
@@ -457,7 +551,7 @@ it('restricts Admin callbacks in abilities and API hooks to the Fabric Admin rea
 		'FROM plugin_fabric_port'   => [[
 			'node_id' => 10, 'port_number' => 1, 'presence' => 'present',
 			'logical_state' => 'active', 'phys_state' => 'linkup',
-			'active_width' => 1, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1,
+			'active_width' => 1, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1, 'link_observed_at' => $now,
 		]],
 		'FROM plugin_fabric_sample' => [],
 	];

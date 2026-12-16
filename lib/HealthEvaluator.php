@@ -143,6 +143,7 @@ final class HealthEvaluator {
 			$fMaint       = 0;
 			$fFailed      = 0;
 			$fDegraded    = 0;
+			$fStale       = 0;
 			$fReadFailed  = false;
 
 			if ($foundHealth === null) {
@@ -174,6 +175,16 @@ final class HealthEvaluator {
 				}
 
 				foreach ($portsRead as $port) {
+					// A skipped iblinkinfo line retains its port's old state
+					// even when the fabric-wide link read succeeded.
+					if (!$freshnessEval->evaluate($port->linkObservedAt, $fabric->interval)->usable()) {
+						if (!$inMaint && $node->sweepable() && $port->number > 0 && $port->presence === Presence::Present) {
+							$fStale++;
+						}
+
+						continue;
+					}
+
 					$cond = $linkEval->evaluate($port->link);
 
 					if (!$inMaint && ($cond === LinkCondition::Degraded || $cond === LinkCondition::BelowBest)) {
@@ -200,10 +211,19 @@ final class HealthEvaluator {
 					$warnings[]   = sprintf('Fabric %s: inventory is %s.', $fabric->name, $fresh->value);
 				}
 
-				if ($linkErr !== '') {
+				// Discovery can finish and then lose its claim before reading
+				// links. A clean discovery does not refresh the last link read.
+				$links = $freshnessEval->evaluate(Row::int($row, 'links_success'), $fabric->interval);
+
+				if ($linkErr !== '' || ($fresh->usable() && (!$links->usable() || $fStale > 0))) {
 					$fabricStatus = $fabricStatus === 'fail' ? 'fail' : 'warn';
 					$hasWarn      = true;
-					$warnings[]   = sprintf('Fabric %s: link state error (%s).', $fabric->name, $linkErr);
+					$warnings[]   = match (true) {
+						$linkErr !== ''             => sprintf('Fabric %s: link state error (%s).', $fabric->name, $linkErr),
+						$links === Freshness::Never => sprintf('Fabric %s: no successful link read.', $fabric->name),
+						$links === Freshness::Stale => sprintf('Fabric %s: link state is stale.', $fabric->name),
+						default                     => sprintf('Fabric %s: stale or missing link readings (%d).', $fabric->name, $fStale),
+					};
 				}
 
 				if ($fFailed > 0 || $fDegraded > 0) {
@@ -284,13 +304,14 @@ final class HealthEvaluator {
 	 * }>
 	 */
 	public function portErrors(?int $fabricId, int $limit, \Closure $hostAllowed, bool $includeUnmapped): array {
-		$limit    = max(1, min(100, $limit));
-		$fabrics  = $this->fabrics->all() ?? [];
-		$linkEval = new LinkStateEvaluator();
-		$names    = [];
+		$limit     = max(1, min(100, $limit));
+		$fabrics   = $this->fabrics->all() ?? [];
+		$linkEval  = new LinkStateEvaluator();
+		$freshness = new FreshnessEvaluator($this->clock);
+		$byId      = [];
 
 		foreach ($fabrics as $fabric) {
-			$names[$fabric->id] = $fabric->name;
+			$byId[$fabric->id] = $fabric;
 		}
 
 		$nodes = $fabricId !== null ? ($this->nodes->forFabric($fabricId) ?? []) : ($this->nodes->all() ?? []);
@@ -308,9 +329,11 @@ final class HealthEvaluator {
 			$inMaint = $node->hostId > 0 && $this->maintenance->inMaintenance($node->hostId);
 			$ports   = $this->nodes->ports($node->id) ?? [];
 			$samples = $this->samples->keyed($node->id) ?? [];
+			$fabric  = $byId[$node->fabricId] ?? null;
 
 			foreach ($ports as $port) {
-				$cond   = $linkEval->evaluate($port->link);
+				$cond   = $fabric !== null && $freshness->evaluate($port->linkObservedAt, $fabric->interval)->usable()
+					? $linkEval->evaluate($port->link) : LinkCondition::Unknown;
 				$basic  = $samples[$port->number . ':' . CounterGroup::Basic->value] ?? [];
 				$ext    = $samples[$port->number . ':' . CounterGroup::Extended->value] ?? [];
 				$err    = Row::string($basic, 'error') !== '' ? Row::string($basic, 'error') : Row::string($ext, 'error');
@@ -324,7 +347,7 @@ final class HealthEvaluator {
 
 				$out[] = [
 					'fabricId'        => $node->fabricId,
-					'fabricName'      => $names[$node->fabricId] ?? '',
+					'fabricName'      => $fabric->name ?? '',
 					'nodeGuid'        => $node->guid->text,
 					'nodeDescription' => $node->description,
 					'portNumber'      => $port->number,

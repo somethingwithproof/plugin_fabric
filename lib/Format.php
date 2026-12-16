@@ -23,6 +23,15 @@ namespace Somethingwithproof\Fabric;
  * Plain-text formatting for page cells. Callers escape the result.
  */
 final class Format {
+	/** Display unusable observations with the same labels as the operator page. */
+	public static function freshness(Freshness $state): string {
+		return match ($state) {
+			Freshness::Never => __('Never', 'fabric'),
+			Freshness::Stale => __('Unknown or stale', 'fabric'),
+			default          => $state->value,
+		};
+	}
+
 	/**
 	 * Age.
 	 *
