@@ -166,6 +166,17 @@ final class CounterSweep {
 			return;
 		}
 
+		// Treat attempts from before a clock rollback as pending in both
+		// resume queues. Otherwise a failing port with a corrected timestamp
+		// can consume every budget before an unread port gets a turn.
+		$now = $this->clock->now();
+
+		foreach ($previous as $key => $row) {
+			if ($fabric->beyondSkew(Row::int($row, 'attempted_at'), $now)) {
+				$previous[$key]['attempted_at'] = 0;
+			}
+		}
+
 		// Existing attempt timestamps are the resume position. A capped run
 		// starts with the least recently attempted ports and counter group.
 		$extended = [];

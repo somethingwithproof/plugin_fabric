@@ -85,7 +85,12 @@ final readonly class Fabric {
 	public function sweepDue(int $attempt, int $now): bool {
 		$age = $now - $attempt;
 
-		return $age >= intdiv($this->interval, 2) || $age < -$this->interval;
+		return $age >= intdiv($this->interval, 2) || $this->beyondSkew($attempt, $now);
+	}
+
+	/** A timestamp this far ahead cannot establish when the last sweep ran. */
+	public function beyondSkew(int $attempt, int $now): bool {
+		return $attempt - $now > $this->interval;
 	}
 
 	/**
