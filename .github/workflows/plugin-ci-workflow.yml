@@ -173,6 +173,13 @@ jobs:
       working-directory: cacti
       run: php plugins/fabric/tests/bin/php-guard-check.php
 
+    - name: Check health before adding a fabric
+      working-directory: cacti
+      shell: bash
+      run: |
+        php plugins/fabric/cli/fabric.php health --format=json |
+          jq -e '.schema_current == true and .summary.fabrics == 0 and .fabrics == []'
+
     # Against the minimum supported release only: the 1.2.x branch's
     # docblocks give PDO connections as resources and mistype some
     # parameters, which PHPStan reports at every call site.
@@ -186,6 +193,21 @@ jobs:
     - name: Verify translation template and catalogs
       working-directory: cacti/plugins/fabric
       run: sh locales/build_gettext.sh --check
+
+    - name: Verify the installation archive outside the checkout
+      if: matrix.php == '8.2' && matrix.cacti == 'release/1.2.31'
+      working-directory: cacti/plugins/fabric
+      shell: bash
+      run: |
+        preview=$(mktemp -d "$RUNNER_TEMP/fabric.XXXXXXXX")
+        git archive --prefix=fabric/ HEAD | tar -xf - -C "$preview"
+        cd "$preview/fabric"
+        test ! -e tests
+        for file in INFO setup.php docs/INSTALL.md cli/fabric.php poller_fabric.php fabric_sweep.php \
+          scripts/ss_fabric_ports.php templates/fabric-templates.xml resource/script_server/fabric_ports.xml; do
+          test -s "$file"
+        done
+        sh locales/build_gettext.sh --check
 
     - name: Run Cacti poller
       working-directory: cacti

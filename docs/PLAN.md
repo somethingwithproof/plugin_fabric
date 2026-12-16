@@ -368,6 +368,8 @@ Plugin code is object-oriented wherever Cacti's plugin contract allows it. Cacti
 
 ## Storage, jobs, upgrades, and recovery
 
+The [installation guide](INSTALL.md) covers archive verification, the first sweep and how to read the port graphs.
+
 Plugin tables hold fabrics, nodes, ports, mappings, samples, discontinuity counts, and health. They are created and upgraded with Cacti's tracked plugin table API, and the stored plugin version changes only after a migration succeeds. The fabric is never written.
 
 Disabling the plugin stops sweeps and leaves devices and RRD files in place. Uninstalling offers an export, asks whether to drop plugin tables, and asks whether to delete plugin-created devices; it never contacts the fabric. Backup documentation covers the Cacti database and RRD files. A restore test is part of release qualification.
