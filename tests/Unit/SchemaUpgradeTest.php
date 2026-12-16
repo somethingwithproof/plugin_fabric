@@ -67,6 +67,33 @@ it('migrates cleanly from main schema version 2 to version 3 and is idempotent',
 		->and($GLOBALS['__fabric_created_tables'])->toBe([]);
 });
 
+it('retries a migration when its version could not be saved', function () {
+	$schema = new Schema(false);
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM settings'              => [['value' => '1']],
+		'information_schema.COLUMNS' => [['COUNT(*)' => 1]],
+	];
+	$GLOBALS['__fabric_db_fail'] = ['REPLACE INTO settings'];
+	$GLOBALS['__fabric_log']     = [];
+
+	try {
+		expect($schema->migrate(2))->toBeFalse()
+			->and(array_column($GLOBALS['__fabric_log'], 'message'))->toContain('ERROR: Could not record schema version 2')
+			->and(array_column($GLOBALS['__fabric_log'], 'message'))->not->toContain('NOTE: Schema migrated to version 2');
+
+		$GLOBALS['__fabric_db_fail'] = [];
+		$GLOBALS['__fabric_db_exec'] = [];
+		expect($schema->migrate(2))->toBeTrue()
+			->and(array_column($GLOBALS['__fabric_db_exec'], 'params'))->toContain(['fabric_schema_version', '2'])
+			->and(array_column($GLOBALS['__fabric_log'], 'message'))->toContain('NOTE: Schema migrated to version 2');
+	} finally {
+		$GLOBALS['__fabric_db_fail'] = [];
+		$GLOBALS['__fabric_db_rows'] = [];
+		$GLOBALS['__fabric_db_exec'] = [];
+		$GLOBALS['__fabric_log']     = [];
+	}
+});
+
 it('refuses schema downgrade when stored version exceeds code version', function () {
 	$GLOBALS['__fabric_db_rows'] = [
 		'SELECT value FROM settings WHERE name = ?' => [['value' => (string) (Schema::VERSION + 5)]],
