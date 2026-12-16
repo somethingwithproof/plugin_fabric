@@ -268,6 +268,45 @@ it('renders InventoryPage list, congestion ranking, node detail, graphs, and emp
 	expect((string) ob_get_clean())->toContain('could not be read');
 });
 
+it('does not present an expired remote link as up when counters are current', function () {
+	$now   = 1800000000;
+	$clock = new FixedClock($now);
+	$GLOBALS['__fabric_db_rows'] = [
+		'FROM plugin_fabric_fabric' => [[
+			'id' => 1, 'name' => 'ib-remote', 'backend' => 'diags', 'poller_id' => 3,
+			'sweep_interval' => 300, 'adapter' => 'mlx5_0', 'adapter_port' => 1, 'admin_state' => 'enabled',
+		]],
+		'FROM plugin_fabric_node' => [[
+			'id' => 10, 'fabric_id' => 1, 'guid' => '0x0002c90300a00000', 'node_type' => 'switch',
+			'port_count' => 36, 'host_id' => 42, 'presence' => 'present', 'identity' => 'ok',
+		]],
+		'FROM plugin_fabric_port' => [[
+			'node_id' => 10, 'port_number' => 1, 'presence' => 'present', 'link_observed_at' => $now - 900,
+			'logical_state' => 'active', 'phys_state' => 'linkup',
+			'active_width' => 4, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1,
+		]],
+		'FROM plugin_fabric_sample' => [[
+			'node_id' => 10, 'port_number' => 1, 'counter_group' => 'basic', 'observed_at' => $now - 10,
+		]],
+	];
+	$page = new InventoryPage(new FabricRepository(false, $clock), new NodeRepository(false), new SampleRepository(false), $clock, static fn (int $id): bool => $id === 42, false);
+	$render = static function () use ($page): string {
+		ob_start();
+		$page->renderNode(10);
+
+		return (string) ob_get_clean();
+	};
+
+	expect($render())->toContain('>Up<', 'active/linkup', '4X EDR');
+	$clock->advance(1);
+	expect($render())->toContain('stale', 'current, 11 seconds ago')->not->toContain('>Up<', 'active/linkup', '4X EDR');
+
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_port'][0]['link_observed_at'] = $clock->now() + 301;
+	expect($render())->toContain('stale')->not->toContain('>Up<');
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_port'][0]['link_observed_at'] = $clock->now();
+	expect($render())->toContain('>Up<', 'active/linkup')->not->toContain('stale');
+});
+
 it('renders HealthPage with objects, warnings, sweep failures, and error states', function () {
 	$now   = 1800000000;
 	$clock = new FixedClock($now);
@@ -320,6 +359,12 @@ it('renders HealthPage with objects, warnings, sweep failures, and error states'
 		->and($html)->toContain('partial')
 		->and($html)->not->toContain('no sweep starts')
 		->and($html)->toContain('Automatic sweeps still refresh inventory');
+
+	// Discovery has recovered but the last successful link read is stale.
+	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_health'][0]['discovery_success'] = $now;
+	ob_start();
+	$page->render();
+	expect((string) ob_get_clean())->toContain('ib-main: Link Read / stale', '>stale<');
 
 	// Undiscovered enabled fabric describes waiting for automatic sweep rather than manual command.
 	$GLOBALS['__fabric_db_rows']['FROM plugin_fabric_health'] = [[
@@ -444,7 +489,7 @@ it('exercises Pages navigation, MaintMaintenance, ConfigCodec, NodeRepository, a
 		'FROM plugin_fabric_port'       => [[
 			'node_id' => 10, 'port_number' => 1, 'presence' => 'present',
 			'logical_state' => 'active', 'phys_state' => 'linkup',
-			'active_width' => 1, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1,
+			'active_width' => 1, 'active_speed' => 'edr', 'best_width' => 4, 'best_speed' => 'edr', 'has_peer' => 1, 'link_observed_at' => $now,
 		]],
 		'FROM plugin_fabric_sample' => [],
 		'FROM plugin_fabric_relink' => [['id' => 1]],

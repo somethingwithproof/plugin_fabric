@@ -241,14 +241,17 @@ final class InventoryPage {
 		}
 
 		foreach ($ports as $port) {
-			$link  = $port->link;
+			// Counter reads can succeed while this port retains an old link
+			// state. Apply the same link freshness rule as the data query.
+			$age   = $freshness->evaluate($port->linkObservedAt, $interval);
+			$link  = $age->usable() ? $port->link : LinkState::unknown();
 			$state = $link->logical === null ? '-' : $link->logical->value . '/' . ($link->physical->value ?? '-');
 			$seen  = $observed[$port->number] ?? 0;
 
 			$cells = Format::row([
 				(string) $port->number,
 				$port->presence === Presence::Present ? $evaluator->evaluate($link)->label() : __('Missing', 'fabric'),
-				$state,
+				$age->usable() || $port->presence !== Presence::Present ? $state : $age->value,
 				self::widthSpeed($link->activeWidth, $link->activeSpeed),
 				self::widthSpeed($link->bestWidth, $link->bestSpeed),
 				$port->remote?->key() ?? '-',
