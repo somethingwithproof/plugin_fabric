@@ -162,6 +162,42 @@ it('publishes counters, rates, and state from a current sample', function () {
 		->and($q->answer(5, 'get', 'fabricPortNum', FABRIC_NODE . ':2'))->toBe('2');
 });
 
+it('withholds recent measurements when inventory can no longer identify a present port', function (string $node, string $identity, string $port) {
+	$index = FABRIC_NODE . ':2';
+	$basic = fabric_sample_row(CounterGroup::Basic, ['PortXmitWait' => '900'], ['PortXmitWait' => '0'], FABRIC_T0, FABRIC_T0 - 300, port: 2);
+	fabric_queue_host([fabric_port_row(2)], [$basic]);
+	$rows = &$GLOBALS['__fabric_db_rows'];
+	$rows['FROM plugin_fabric_fabric WHERE id'][0]['poller_id']   = 3;
+	$rows['FROM plugin_fabric_node WHERE host_id'][0]['presence'] = $node;
+	$rows['FROM plugin_fabric_node WHERE host_id'][0]['identity'] = $identity;
+	$rows['FROM plugin_fabric_port'][0]['presence']               = $port;
+	$query = fabric_query(FABRIC_T0 + 300);
+
+	expect($query->answer(5, 'index'))->toBe($index . "\n")
+		->and($query->answer(5, 'get', 'age', $index))->toBe('300')
+		->and($query->answer(5, 'query', 'port_state'))->toBe($index . "!U\n")
+		->and($query->answer(5, 'get', 'active_lanes', $index))->toBe('U')
+		->and($query->answer(5, 'get', 'degraded', $index))->toBe('U')
+		->and($query->answer(5, 'get', 'xmit_wait', $index))->toBe('U')
+		->and($query->answer(5, 'get', 'xmit_wait_rate', $index))->toBe('U')
+		->and($query->ports(5)[$index]->lastRate('PortXmitWait'))->toBeNull();
+
+	// A present port reporting Down has a measured state and can report a zero rate.
+	$now  = FABRIC_T0 + 600;
+	$next = fabric_sample_row(CounterGroup::Basic, ['PortXmitWait' => '900'], ['PortXmitWait' => '900'], $now, FABRIC_T0, port: 2);
+	fabric_queue_host([fabric_port_row(2, logical: 'down', observed: $now)], [$next]);
+	$rows['FROM plugin_fabric_fabric WHERE id'][0]['poller_id'] = 3;
+	$query = fabric_query($now);
+	expect($query->answer(5, 'get', 'port_state', $index))->toBe('1')
+		->and($query->answer(5, 'get', 'xmit_wait', $index))->toBe('900')
+		->and($query->answer(5, 'get', 'xmit_wait_rate', $index))->toBe('0');
+})->with([
+	'missing node and ports' => ['missing', 'ok', 'missing'],
+	'missing node only'      => ['missing', 'ok', 'present'],
+	'missing port only'      => ['present', 'ok', 'missing'],
+	'conflicted GUID'        => ['present', 'conflict', 'present'],
+]);
+
 it('publishes U, never 0, for unsupported, saturated, reset, stale, and unknown values', function () {
 	$basic = fabric_sample_row(CounterGroup::Basic, ['SymbolErrorCounter' => '65535', 'PortRcvErrors' => '1', 'PortXmitWait' => null, 'LinkDownedCounter' => '4'], ['SymbolErrorCounter' => '60000', 'PortRcvErrors' => '9', 'LinkDownedCounter' => '4'], FABRIC_T0, FABRIC_T0 - 300, 0x0000, 2);
 	fabric_queue_host([fabric_port_row(2, '1', 'edr')], [$basic]);

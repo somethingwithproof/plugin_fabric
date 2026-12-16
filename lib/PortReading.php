@@ -175,7 +175,7 @@ final readonly class PortReading {
 	private function state(\Closure $read): ?string {
 		$freshness = (new FreshnessEvaluator($this->clock))->evaluate($this->port->linkObservedAt, $this->interval);
 
-		if (!$freshness->usable()) {
+		if (!$this->measurable() || !$freshness->usable()) {
 			return null;
 		}
 
@@ -196,6 +196,11 @@ final readonly class PortReading {
 		return $at > 0 ? (string) max(0, $this->clock->now() - $at) : null;
 	}
 
+	/** Discovery can invalidate a port while its retained samples are still fresh. */
+	private function measurable(): bool {
+		return $this->node->sweepable() && $this->port->presence === Presence::Present;
+	}
+
 	/**
 	 * Current.
 	 *
@@ -203,7 +208,7 @@ final readonly class PortReading {
 	 * @return bool
 	 */
 	private function current(Sample $sample): bool {
-		return $sample->error === ''
+		return $this->measurable() && $sample->error === ''
 			&& (new FreshnessEvaluator($this->clock))->evaluate($sample->observedAt, $this->interval) === Freshness::Current;
 	}
 
