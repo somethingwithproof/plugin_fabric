@@ -59,6 +59,24 @@ function fabric_entry_points(): array {
 	return array_values(array_filter(fabric_sources(), fn (string $f) => !str_starts_with($f, 'lib/')));
 }
 
+it('names plugin_fabric in every source file header', function () {
+	$wrong = [];
+
+	foreach (fabric_sources() as $file) {
+		$header = implode('', array_slice(file(fabric_root() . '/' . $file), 0, 12));
+
+		if (str_contains($header, 'This file is part of') && !str_contains($header, 'This file is part of plugin_fabric, a plugin for Cacti.')) {
+			$wrong[] = $file;
+		}
+
+		if (str_contains($header, 'github.com/somethingwithproof/plugin_') && !str_contains($header, 'github.com/somethingwithproof/plugin_fabric')) {
+			$wrong[] = $file;
+		}
+	}
+
+	expect(array_values(array_unique($wrong)))->toBe([]);
+});
+
 it('keeps every PHP source file within the gettext scan depth', function () {
 	foreach (fabric_sources() as $file) {
 		expect(substr_count($file, '/'))->toBeLessThanOrEqual(1, $file);
