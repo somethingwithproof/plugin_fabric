@@ -59,6 +59,50 @@ function fabric_entry_points(): array {
 	return array_values(array_filter(fabric_sources(), fn (string $f) => !str_starts_with($f, 'lib/')));
 }
 
+/**
+ * Whether a file header that names a project or repository names this one.
+ */
+function fabric_header_names_plugin(string $header): bool {
+	if (str_contains($header, 'This file is part of') && !str_contains($header, 'This file is part of plugin_fabric, a plugin for Cacti.')) {
+		return false;
+	}
+
+	if (preg_match_all('~github\.com/somethingwithproof/(plugin_[A-Za-z0-9_.-]+)~', $header, $repos)) {
+		foreach ($repos[1] as $repo) {
+			if (preg_replace('~\.git$~', '', $repo) !== 'plugin_fabric') {
+				return false;
+			}
+		}
+	}
+
+	return true;
+}
+
+it('checks the project and repository names in a header', function (string $header, bool $expected) {
+	expect(fabric_header_names_plugin($header))->toBe($expected);
+})->with([
+	'this plugin'          => [" * This file is part of plugin_fabric, a plugin for Cacti.\n * https://github.com/somethingwithproof/plugin_fabric\n", true],
+	'this plugin, .git'    => [" * https://github.com/somethingwithproof/plugin_fabric.git\n", true],
+	'another plugin'       => [" * This file is part of plugin_pfs, a plugin for Cacti.\n", false],
+	'another repository'   => [" * https://github.com/somethingwithproof/plugin_pfs\n", false],
+	'a longer repository'  => [" * https://github.com/somethingwithproof/plugin_fabric_extra\n", false],
+	'no project named'     => [" * Licensed under the GPL.\n", true],
+]);
+
+it('names plugin_fabric in every source file header', function () {
+	$wrong = [];
+
+	foreach (fabric_sources() as $file) {
+		$header = implode('', array_slice(file(fabric_root() . '/' . $file), 0, 12));
+
+		if (!fabric_header_names_plugin($header)) {
+			$wrong[] = $file;
+		}
+	}
+
+	expect($wrong)->toBe([]);
+});
+
 it('keeps every PHP source file within the gettext scan depth', function () {
 	foreach (fabric_sources() as $file) {
 		expect(substr_count($file, '/'))->toBeLessThanOrEqual(1, $file);
