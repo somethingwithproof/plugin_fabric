@@ -30,7 +30,7 @@ use Somethingwithproof\Fabric\PerfqueryParser;
 use Somethingwithproof\Fabric\PhysState;
 use Somethingwithproof\Fabric\Tests\FabricGenerator;
 
-require_once dirname(__DIR__) . '/Support/FabricGenerator.php';
+require_once dirname(__DIR__) . '/support/FabricGenerator.php';
 
 /*
  * Fixtures are generated from the rdma-core v66.0 printf formats by

@@ -22,7 +22,7 @@ use Somethingwithproof\Fabric\PortValues;
 use Somethingwithproof\Fabric\TemplateInstaller;
 use Somethingwithproof\Fabric\Tests\Scratch;
 
-require_once dirname(__DIR__) . '/Support/Scratch.php';
+require_once dirname(__DIR__) . '/support/Scratch.php';
 
 /*
  * The shipped Cacti objects and the one file the plugin writes outside its

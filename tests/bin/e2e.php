@@ -57,8 +57,8 @@ if (!fabric_boot()) {
 	exit(2);
 }
 
-require_once($config['base_path'] . '/plugins/fabric/tests/Support/FabricGenerator.php');
-require_once($config['base_path'] . '/plugins/fabric/tests/Support/FakeTools.php');
+require_once($config['base_path'] . '/plugins/fabric/tests/support/FabricGenerator.php');
+require_once($config['base_path'] . '/plugins/fabric/tests/support/FakeTools.php');
 require_once($config['base_path'] . '/lib/api_device.php');
 require_once($config['base_path'] . '/lib/data_query.php');
 require_once($config['base_path'] . '/lib/template.php');

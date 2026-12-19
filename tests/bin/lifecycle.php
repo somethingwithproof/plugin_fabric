@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') {
 /*
  * Drive the plugin lifecycle through Cacti's own plugin API in a fresh PHP
  * process, the way plugins.php and cli/plugin_manage.php do, and print the
- * resulting state as JSON. Used by tests/Integration. Disposable databases
+ * resulting state as JSON. Used by tests/integration. Disposable databases
  * only.
  *
  *   php plugins/fabric/tests/bin/lifecycle.php <action> [argument]
@@ -160,9 +160,9 @@ switch ($action) {
 		// the inventory as it was (REQ-INV-001 to REQ-INV-004).
 		include_once($config['base_path'] . '/plugins/fabric/setup.php');
 		fabric_boot();
-		require_once($config['base_path'] . '/plugins/fabric/tests/Support/FabricGenerator.php');
-		require_once($config['base_path'] . '/plugins/fabric/tests/Support/FakeTools.php');
-		require_once($config['base_path'] . '/plugins/fabric/tests/Support/Scratch.php');
+		require_once($config['base_path'] . '/plugins/fabric/tests/support/FabricGenerator.php');
+		require_once($config['base_path'] . '/plugins/fabric/tests/support/FakeTools.php');
+		require_once($config['base_path'] . '/plugins/fabric/tests/support/Scratch.php');
 
 		$scratch = new \Somethingwithproof\Fabric\Tests\Scratch();
 

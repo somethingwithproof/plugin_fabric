@@ -36,7 +36,7 @@ use Somethingwithproof\Fabric\Tests\FabricGenerator;
 use Somethingwithproof\Fabric\Tests\Scratch;
 use Somethingwithproof\Fabric\TopologySweep;
 
-require_once dirname(__DIR__) . '/Support/FabricGenerator.php';
+require_once dirname(__DIR__) . '/support/FabricGenerator.php';
 
 /**
  * Plays perfquery from a FabricGenerator, records every command, and fails
