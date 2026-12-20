@@ -33,9 +33,9 @@ if (PHP_SAPI !== 'cli') {
 	exit(1);
 }
 
-require_once dirname(__DIR__) . '/Support/FabricGenerator.php';
-require_once dirname(__DIR__) . '/Support/FakeTools.php';
-require_once dirname(__DIR__) . '/Support/Scratch.php';
+require_once dirname(__DIR__) . '/support/FabricGenerator.php';
+require_once dirname(__DIR__) . '/support/FakeTools.php';
+require_once dirname(__DIR__) . '/support/Scratch.php';
 
 /*
  * The production runner against fake tool executables in a scratch

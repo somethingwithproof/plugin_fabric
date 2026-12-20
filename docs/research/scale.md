@@ -14,7 +14,7 @@ Research for [#49](https://github.com/somethingwithproof/plugin_fabric/issues/49
 
 [tests/bin/scale.php](../../tests/bin/scale.php) runs inside the replay (`tests/bin/e2e.sh` installs the fake tools in a root-owned directory first). For each size it:
 
-1. builds a fabric with the [fabric generator](../../tests/Support/FabricGenerator.php) (`forCas(n)`: n adapters behind leaf and spine switches),
+1. builds a fabric with the [fabric generator](../../tests/support/FabricGenerator.php) (`forCas(n)`: n adapters behind leaf and spine switches),
 2. runs the production sweep for one switch with the topology forced, which runs `ibnetdiscover` and `iblinkinfo`, imports the topology, and sweeps that switch's counters,
 3. sweeps the counters of 25 adapters as the poller does, without forcing the topology again,
 4. maps the switch to a device and times the data query's `index` answer and every `get` answer for its ports,

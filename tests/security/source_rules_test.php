@@ -377,14 +377,14 @@ it('names no counter reset or clear option, no sudo, and no tool outside the all
 	}
 });
 
-it('stops every test PHP file outside tests/Unit unless it runs from the command line', function () {
+it('stops every test PHP file outside tests/unit unless it runs from the command line', function () {
 	$files    = [];
 	$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(fabric_root() . '/tests', FilesystemIterator::SKIP_DOTS));
 
 	foreach ($iterator as $file) {
 		$relative = substr($file->getPathname(), strlen(fabric_root()) + 1);
 
-		if ($file->getExtension() === 'php' && !str_starts_with($relative, 'tests/Unit/')) {
+		if ($file->getExtension() === 'php' && !str_starts_with($relative, 'tests/unit/')) {
 			$files[] = $relative;
 		}
 	}
