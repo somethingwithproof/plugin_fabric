@@ -217,7 +217,7 @@ final class FabricRepository {
 			return false;
 		}
 
-		if ((int) db_fetch_cell_prepared('SELECT COUNT(*) FROM plugin_fabric_fabric WHERE id = ? FOR UPDATE', [$id], '', true, $this->connection) !== 1 || $this->heldClaims($id, ' FOR UPDATE') !== 0) {
+		if ((int) db_fetch_cell_prepared('SELECT COUNT(*) FROM plugin_fabric_fabric WHERE id = ? FOR UPDATE', [$id], '', false, $this->connection) !== 1 || $this->heldClaims($id, ' FOR UPDATE') !== 0) {
 			$tx->rollback();
 
 			return false;
@@ -255,7 +255,7 @@ final class FabricRepository {
 			"SELECT COUNT(*) FROM plugin_fabric_claim c WHERE c.expires_at >= ? AND ((c.scope = 'topology' AND c.claim_key = ?) OR (c.scope = 'node' AND c.claim_key IN (SELECT n.id FROM plugin_fabric_node n WHERE n.fabric_id = ?)))$lock",
 			[$this->clock->now(), $id, $id],
 			'',
-			true,
+			$lock === '',
 			$this->connection,
 		);
 

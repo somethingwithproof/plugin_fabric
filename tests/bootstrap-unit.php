@@ -93,6 +93,17 @@ function fabric_test_rows(string $sql): mixed {
 
 if (!function_exists('db_execute_prepared')) {
 	function db_execute_prepared($sql, $params = [], $log = true, $db_conn = false, $log_function = null) {
+		$GLOBALS['__fabric_db_log'] = $log;
+
+		// The savepoint that marks a transaction is not one of its statements.
+		if ($sql === 'SAVEPOINT plugin_fabric_tx') {
+			return true;
+		}
+
+		if ($sql === 'RELEASE SAVEPOINT plugin_fabric_tx') {
+			return $GLOBALS['__fabric_in_tx'] === [] || (bool) array_shift($GLOBALS['__fabric_in_tx']);
+		}
+
 		$GLOBALS['__fabric_db_exec'][] = ['sql' => $sql, 'params' => $params];
 		$GLOBALS['__fabric_insert_id']  = str_starts_with(ltrim($sql), 'INSERT') ? count($GLOBALS['__fabric_db_exec']) : 0;
 
@@ -126,9 +137,21 @@ if (!function_exists('db_fetch_row_prepared')) {
 }
 
 // Transactions are recorded as BEGIN, COMMIT, and ROLLBACK statements.
-// @@in_transaction answers from $GLOBALS['__fabric_in_tx'] in order, then 1,
+// The transaction's savepoint answers from $GLOBALS['__fabric_in_tx'] in order, then 1,
 // so a test can play InnoDB ending a transaction on a deadlock.
 $GLOBALS['__fabric_in_tx'] = [];
+
+if (!function_exists('db_check_reconnect')) {
+	function db_check_reconnect($db_conn = false, $log = true) {
+		return true;
+	}
+}
+
+if (!function_exists('db_error')) {
+	function db_error() {
+		return 'DB Exec Failed!, Error 1213: Deadlock found';
+	}
+}
 
 if (!function_exists('db_begin_transaction')) {
 	function db_begin_transaction($db_conn = false) {
@@ -154,10 +177,6 @@ if (!function_exists('db_fetch_cell_prepared')) {
 	function db_fetch_cell_prepared($sql, $params = [], $col_name = '', $log = true, $db_conn = false, $log_function = null) {
 		// Like mysqlnd, any later statement resets the last insert id.
 		$GLOBALS['__fabric_insert_id'] = 0;
-
-		if (str_contains($sql, '@@in_transaction')) {
-			return $GLOBALS['__fabric_in_tx'] === [] ? 1 : array_shift($GLOBALS['__fabric_in_tx']);
-		}
 
 		$rows = fabric_test_rows($sql);
 
