@@ -185,6 +185,12 @@ final class TopologySweep {
 		if ($error === null) {
 			try {
 				$report    = (new IblinkinfoParser())->parse($result->stdout);
+				// With every link line unreadable, nothing says whether the
+				// adapter port is up.
+				if ($report->isolated() && $report->skipped !== []) {
+					throw new ParseFailure(sprintf('no link could be read and %d lines were skipped', count($report->skipped)));
+				}
+
 				// Discovery just found links, so a report without any means
 				// that the adapter port went down between the two tools.
 				$isolated  = $report->isolated();

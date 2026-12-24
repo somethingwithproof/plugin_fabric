@@ -328,9 +328,10 @@ it('sweeps a fake fabric into the real schema and keeps the last good inventory 
 			->and($r['steps'][$mode]['proposals'])->toBe(1, $mode);
 	}
 
-	// The port went down between the two tools: no link state changes.
-	foreach (['silent', 'local'] as $mode) {
-		expect($r['steps']['links_' . $mode]['links_error'])->toBe('no_link', $mode)
+	// The port went down between the two tools, or no line could be read: no
+	// link state changes.
+	foreach (['silent' => 'no_link', 'local' => 'no_link', 'unreadable' => 'parse'] as $mode => $error) {
+		expect($r['steps']['links_' . $mode]['links_error'])->toBe($error, $mode)
 			->and($r['steps']['links_' . $mode]['error'])->toBe('', $mode)
 			->and($r['steps']['links_' . $mode]['links'])->toBe($replaced['links'], $mode);
 	}
