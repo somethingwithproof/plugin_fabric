@@ -221,6 +221,63 @@ it('refuses to sweep a fabric assigned to another poller, with a logged reason',
 		->and($r['health'])->toBe(0);
 });
 
+it('follows a reboot, a link flap, and a replaced switch without losing a record', function () {
+	lifecycle('install');
+
+	$r     = lifecycle('change_flow')['result'];
+	$steps = $r['steps'];
+	$start = $steps['import'];
+
+	// Two switches of 36 ports and four adapters.
+	expect($start['nodes'])->toHaveCount(6)
+		->and($start['ports'])->toHaveCount(76);
+
+	foreach ($steps as $name => $step) {
+		expect($step['errors'])->toBe(['', ''], $name);
+	}
+
+	// What a step changed: node or port => its new state. A record that was
+	// deleted and written again shows as a new id or first sight.
+	$changed = function (array $step, string $kind) use ($start): array {
+		$states = [];
+
+		expect(array_diff_key($start[$kind], $step[$kind]))->toBe([]);
+
+		foreach ($start[$kind] as $key => $row) {
+			$field = $kind === 'nodes' ? 'id' : 'since';
+			expect($step[$kind][$key][$field])->toBe($row[$field], $key);
+
+			if ($step[$kind][$key]['state'] !== $row['state']) {
+				$states[$key] = $step[$kind][$key]['state'];
+			}
+		}
+
+		return $states;
+	};
+
+	// The host is away: its own records go missing, the port facing it down.
+	expect($changed($steps['rebooting'], 'nodes'))->toBe([$r['host'] => 'missing/ok'])
+		->and($changed($steps['rebooting'], 'ports'))->toBe([$r['facing'] => 'present/down', $r['host'] . ':1' => 'missing/active']);
+
+	expect($changed($steps['link_down'], 'nodes'))->toBe([])
+		->and($changed($steps['link_down'], 'ports'))->toBe([$r['leaf0'] . ':30' => 'present/down', $r['leaf1'] . ':30' => 'present/down']);
+
+	// Both recover to the same records, and nothing is proposed.
+	expect($steps['rebooted'])->toBe($start)
+		->and($steps['link_up'])->toBe($start);
+
+	// REQ-INV-006: the new switch is proposed once for its four cables, and
+	// both records stay until an operator decides.
+	$last = $steps['switch_replaced'];
+	expect($changed($last, 'nodes'))->toBe([$r['leaf1'] => 'missing/ok'])
+		->and(array_keys(array_diff_key($last['nodes'], $start['nodes'])))->toBe([$r['new']])
+		->and($last['nodes'][$r['new']]['state'])->toBe('present/ok')
+		->and(array_keys($changed($last, 'ports')))->each->toStartWith($r['leaf1'] . ':')
+		->and($changed($last, 'ports'))->toHaveCount(36)
+		->and(array_diff_key($last['ports'], $start['ports']))->toHaveCount(36)
+		->and($last['proposals'])->toBe([['old' => $r['leaf1'], 'new' => $r['new']]]);
+});
+
 it('sweeps a fake fabric into the real schema and keeps the last good inventory on broken output', function () {
 	lifecycle('install');
 

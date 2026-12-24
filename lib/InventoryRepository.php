@@ -34,9 +34,9 @@ namespace Somethingwithproof\Fabric;
  *   kept beside them, and the node is not swept until an operator decides.
  * - A stored node the discovery did not print becomes missing. It is never
  *   deleted and keeps its device mapping.
- * - A new adapter or router node whose port now reaches the neighbor port a
- *   missing node of the same type reached is proposed as its replacement.
- *   Nothing moves until an operator confirms (REQ-INV-006).
+ * - A new node whose port now reaches the neighbor port a missing node of
+ *   the same type reached is proposed as its replacement, once however many
+ *   ports match. Nothing moves until an operator confirms (REQ-INV-006).
  *
  * No Cacti device, graph, or data source is created or changed.
  */
@@ -83,7 +83,7 @@ final class InventoryRepository {
 		$goingAbsent = [];
 
 		foreach ($known as $node) {
-			if ($node->presence === Presence::Present && !isset($topology->nodes[$node->guid->text]) && $node->type !== NodeType::Switch) {
+			if ($node->presence === Presence::Present && !isset($topology->nodes[$node->guid->text])) {
 				$goingAbsent[$node->id] = $node;
 			}
 		}
@@ -123,7 +123,7 @@ final class InventoryRepository {
 					$this->writePorts($id, $seen, $now);
 					$result->added++;
 
-					if (!$duplicate && $seen->type !== NodeType::Switch) {
+					if (!$duplicate) {
 						$this->propose($fabric, $id, $seen, $vacated, $now, $result);
 					}
 
@@ -255,6 +255,8 @@ final class InventoryRepository {
 	 * @param array<string, Node> $vacated neighbor port key => node that reached it
 	 */
 	private function propose(Fabric $fabric, int $newId, TopologyNode $seen, array $vacated, int $now, InventoryResult $result): void {
+		$proposed = [];
+
 		foreach ($seen->ports as $port) {
 			if ($port->remote === null) {
 				continue;
@@ -262,7 +264,7 @@ final class InventoryRepository {
 
 			$old = $vacated[$port->remote->key()] ?? null;
 
-			if ($old === null || $old->type !== $seen->type) {
+			if ($old === null || $old->type !== $seen->type || isset($proposed[$old->id])) {
 				continue;
 			}
 
@@ -270,6 +272,7 @@ final class InventoryRepository {
 				'INSERT IGNORE INTO plugin_fabric_relink (fabric_id, old_node_id, new_node_id, neighbor_guid, neighbor_port, state, proposed_at, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0)',
 				[$fabric->id, $old->id, $newId, $port->remote->node->text, $port->remote->port, RelinkState::Proposed->value, $now],
 			);
+			$proposed[$old->id] = true;
 			$result->proposals++;
 		}
 	}
