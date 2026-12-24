@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Mpụtara ngwaọrụ ahụ enweghị ụdị a tụrụ anya ya"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Ọdụ adapter enweghị njikọ, ya mere enweghị ike ịgụ fabric"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Anwaghị ya: emefuola oge maọbụ ókè ọdịda ahụ"
 
@@ -458,6 +462,10 @@ msgstr "Ọdụ Adapter: tinye nọmba ọdụ nke adapter mpaghara, site na 1 r
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Ọ dịtụbeghị"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Amaghị ma ọ bụ ochie"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Ihe"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Achọpụtara (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Amaghị ma ọ bụ ochie"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

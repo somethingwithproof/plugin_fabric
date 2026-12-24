@@ -178,8 +178,29 @@ run_scenario() {
     test "$(grep -c '^# Port counters' "$d/perfquery-sw-list.out")" -eq 3
 }
 
+# The poller's own port has no link. No subnet manager: OpenSM cannot reach
+# MASTER on a port that is down, and ibnetdiscover does not need one.
+run_no_link() {
+  d=$OUT/no-link
+  rm -rf "$d"; mkdir -p "$d"
+  export SIM_HOST=node01 IBSIM_SERVER_NAME=127.0.0.1
+  sed -e '/^\[1\].*"node01"\[1\]/d' -e '/^Hca.*"node01"/,/^$/{/^\[1\]/d;}' "$TOPO_DIR/healthy.net" >"$d/topo.net"
+  log "no-link: starting ibsim"
+  ibsim -r -s "$d/topo.net" --no-console >"$d/ibsim.log" 2>&1 &
+  sim_pid=$!
+  sleep 3
+  kill -0 "$sim_pid" 2>/dev/null || die "no-link: ibsim exited at start" "$d/ibsim.log"
+  rc=0
+  LD_PRELOAD=$SO timeout -k 2 "$TOOL_LIMIT" ibnetdiscover >"$d/ibnetdiscover.out" 2>"$d/ibnetdiscover.err" || rc=$?
+  kill -9 "$sim_pid" 2>/dev/null || true
+  sleep 1
+  check "no-link: ibnetdiscover exited 0" test "$rc" -eq 0
+  check "no-link: only the local node is printed" test "$(grep -cE '^(ca|switch)guid=' "$d/ibnetdiscover.out")" -eq 1
+}
+
 run_scenario healthy
 run_scenario degraded
+run_no_link
 
 # Scenario-specific: the 4X to 1X link on node03 must be visible, and only there.
 check "healthy: no 1X link" test "$(grep -c ' 1X ' "$OUT/healthy/iblinkinfo-line.out")" -eq 0

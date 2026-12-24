@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Matokeo ya zana hayakuwa na muundo uliotarajiwa"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Mlango wa adapta hauna kiungo, kwa hivyo fabric haikuweza kusomwa"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Haikujaribiwa: bajeti ya muda au kushindwa ilikuwa imeisha"
 
@@ -458,6 +462,10 @@ msgstr "Mlango wa Adapta: weka nambari ya mlango wa adapta ya ndani, kutoka 1 ha
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Kamwe"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Haijulikani au imepitwa na wakati"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Kipengee"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Ilionekana (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Haijulikani au imepitwa na wakati"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

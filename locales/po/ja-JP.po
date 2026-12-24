@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "ツールの出力が期待される形式ではありませんでした"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "アダプターポートがリンクしていないため、ファブリックを読み取れませんでした"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "未実行: 時間または失敗の上限に達しました"
 
@@ -458,6 +462,10 @@ msgstr "アダプターポート: ローカルアダプターのポート番号�
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "未実施"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "不明または古い情報"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "対象"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "観測日時 (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "不明または古い情報"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

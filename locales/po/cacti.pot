@@ -385,6 +385,10 @@ msgid "The tool output did not have the expected form"
 msgstr ""
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr ""
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr ""
 

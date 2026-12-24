@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "సాధనం అవుట్‌పుట్ ఆశించిన రూపంలో లేదు"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "అడాప్టర్ పోర్ట్‌కు లింక్ లేదు, కాబట్టి ఫ్యాబ్రిక్‌ను చదవలేకపోయాము"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "ప్రయత్నించలేదు: సమయం లేదా వైఫల్య పరిమితి ముగిసింది"
 
@@ -458,6 +462,10 @@ msgstr "అడాప్టర్ పోర్ట్: 1 నుండి %d వర
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "ఎప్పుడూ లేదు"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "తెలియనిది లేదా పాతది"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "ఆబ్జెక్ట్"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "పరిశీలించబడింది (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "తెలియనిది లేదా పాతది"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

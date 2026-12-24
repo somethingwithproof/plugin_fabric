@@ -117,6 +117,14 @@ it('takes identity from node GUIDs and records type, ports, and neighbors', func
 		->and($router->ports[1]->remote->key())->toBe('0x0002c90300a00000:2');
 });
 
+it('tells a discovery that got no further than the local node from one of a fabric', function () {
+	$alone = (new IbnetdiscoverParser())->parse((string) file_get_contents(dirname(__DIR__) . '/fixtures/ibsim/no-link/ibnetdiscover.out'));
+
+	expect($alone->nodes)->toHaveCount(1)
+		->and($alone->isolated())->toBeTrue()
+		->and((new IbnetdiscoverParser())->parse(fabric_fixture('ibnetdiscover-small.txt'))->isolated())->toBeFalse();
+});
+
 it('cleans and shortens fabric-supplied descriptions', function () {
 	$topology = (new IbnetdiscoverParser())->parse(fabric_fixture('ibnetdiscover-small.txt'));
 

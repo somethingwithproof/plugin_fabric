@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Sakamakon kayan aikin bai zo da siffar da ake tsammani ba"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Tashar adaftar ba ta da haɗi, don haka ba a iya karanta fabric ba"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Ba a gwada ba: kasafin lokaci ko na gazawa ya ƙare"
 
@@ -458,6 +462,10 @@ msgstr "Tashar Adapter: shigar da lambar tashar adapter na gida, daga 1 zuwa %d.
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Ba taɓa ba"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Ba a sani ba ko ya tsufa"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Abu"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "An Lura (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Ba a sani ba ko ya tsufa"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

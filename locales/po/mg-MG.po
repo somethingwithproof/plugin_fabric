@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Tsy nanana ny endrika nandrasana ny valin'ilay fitaovana"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Tsy misy rohy ny seranan'ny adapter, ka tsy azo novakina ny fabric"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Tsy nandramana: lany ny fetram-potoana na ny fetran'ny tsy fahombiazana"
 
@@ -458,6 +462,10 @@ msgstr "Seranan'ny adapter: ampidiro ny laharan'ny seranan'ny adapter eo an-toer
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Tsy mbola nisy"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Tsy fantatra na efa antitra"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Singa"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Voamarika (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Tsy fantatra na efa antitra"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

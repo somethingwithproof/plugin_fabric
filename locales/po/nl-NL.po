@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "De uitvoer van het hulpprogramma had niet het verwachte formaat"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "De adapterpoort heeft geen verbinding, dus de fabric kon niet worden gelezen"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Niet geprobeerd: het tijd- of foutenbudget is verbruikt"
 
@@ -458,6 +462,10 @@ msgstr "Adapterpoort: voer het poortnummer van de lokale adapter in, van 1 tot %
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Nooit"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Onbekend of verouderd"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Object"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Waargenomen (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Onbekend of verouderd"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

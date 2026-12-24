@@ -1,0 +1,10 @@
+#
+# Topology file: generated on Thu Dec 24 21:06:06 2026
+#
+# Initiated from node 0002c90300bb0000 port 0002c90300bb0001
+
+vendid=0x2c9
+devid=0xd2f2
+sysimgguid=0x2c90300bb0000
+caguid=0x2c90300bb0000
+Ca	2 "H-0002c90300bb0000"		# "node01 mlx5_0"

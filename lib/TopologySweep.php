@@ -146,9 +146,13 @@ final class TopologySweep {
 		if ($error === null) {
 			try {
 				$topology = (new IbnetdiscoverParser())->parse($result->stdout);
-				$imported = (new InventoryRepository($this->connection, $this->clock))->import($fabric, $topology, $owned);
+				$isolated = $topology->isolated();
+				$imported = $isolated ? null : (new InventoryRepository($this->connection, $this->clock))->import($fabric, $topology, $owned);
 
-				if ($imported === null) {
+				if ($isolated) {
+					Log::warning(sprintf('Fabric %d: discovery not applied: it found only the local node, so the adapter port has no link', $fabric->id));
+					$error = CommandError::NoLink;
+				} elseif ($imported === null) {
 					$error = CommandError::Storage;
 				} else {
 					$health->discovery($fabric->id, $now, null, $result->duration, count($topology->nodes), $topology->portCount(), $topology->local);

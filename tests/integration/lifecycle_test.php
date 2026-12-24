@@ -252,8 +252,9 @@ it('sweeps a fake fabric into the real schema and keeps the last good inventory 
 		->and($replaced['nodes'][$r['new']])->toBe('present/ok')
 		->and($replaced['proposals'])->toBe(1);
 
-	// REQ-INV-004: output cut short, garbage, or a failed run changes nothing.
-	foreach (['truncate' => 'parse', 'garbage' => 'parse', 'exit' => 'exit_status'] as $mode => $error) {
+	// REQ-INV-004, REQ-FAIL-001: output cut short, garbage, a failed run, or
+	// an adapter port without a link changes nothing.
+	foreach (['truncate' => 'parse', 'garbage' => 'parse', 'exit' => 'exit_status', 'no_link' => 'no_link'] as $mode => $error) {
 		expect($r['steps'][$mode]['error'])->toBe($error, $mode)
 			->and($r['steps'][$mode]['nodes'])->toBe($replaced['nodes'], $mode)
 			->and($r['steps'][$mode]['ports'])->toBe($replaced['ports'], $mode)

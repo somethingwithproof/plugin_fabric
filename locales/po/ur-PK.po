@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "ٹول کا آؤٹ پٹ متوقع شکل میں نہیں تھا"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "اڈاپٹر پورٹ پر کوئی لنک نہیں، اس لیے فیبرک پڑھا نہیں جا سکا"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "کوشش نہیں کی گئی: وقت یا ناکامی کا بجٹ ختم ہو گیا تھا"
 
@@ -458,6 +462,10 @@ msgstr "ایڈاپٹر پورٹ: مقامی ایڈاپٹر کا پورٹ نمب�
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "کبھی نہیں"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "نامعلوم یا پرانا"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "آبجیکٹ"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "مشاہدہ شدہ (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "نامعلوم یا پرانا"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

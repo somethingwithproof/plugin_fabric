@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Izlaz alata nije bio u očekivanom obliku"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Priključak adaptera nema vezu, pa se fabric nije mogao pročitati"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Nije pokrenuto: iscrpljeno je ograničenje vremena ili pogrešaka"
 
@@ -458,6 +462,10 @@ msgstr "Priključak prilagodnika: unesite broj priključka lokalnog prilagodnika
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Nikad"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Nepoznato ili zastarjelo"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Objekt"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Zabilježeno (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Nepoznato ili zastarjelo"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

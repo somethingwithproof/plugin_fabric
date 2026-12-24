@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Àbájáde irinṣẹ́ náà kò ní ìrísí tí a retí"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Ibùdó adapter kò ní ìsopọ̀, nítorí náà a kò lè ka fabric"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "A kò gbìyànjú: ìṣúná àkókò tàbí ìkùnà ti tán"
 
@@ -458,6 +462,10 @@ msgstr "Ibùdó Adapter: tẹ nọ́ńbà ibùdó ti adapter ìbílẹ̀, láti 
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Láéláé"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Àìmọ̀ tàbí ó ti pẹ́"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Ohun"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Àkíyèsí (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Àìmọ̀ tàbí ó ti pẹ́"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

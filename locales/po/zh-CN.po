@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "工具输出格式不符合预期"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "适配器端口没有链路，因此无法读取该 fabric"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "未尝试：时间或失败预算已耗尽"
 
@@ -458,6 +462,10 @@ msgstr "适配器端口：输入本地适配器的端口号，范围为 1 至 %d
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "从未"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "未知或已过期"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "对象"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "观测时间（UTC）"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "未知或已过期"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

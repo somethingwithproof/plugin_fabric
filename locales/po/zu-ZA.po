@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Umphumela wethuluzi awubanga sesimweni esilindelekile"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "I-port ye-adapter ayinasixhumanisi, ngakho i-fabric ayikwazanga ukufundwa"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Akuzanywanga: ibhajethi yesikhathi noma yokwehluleka isiphelile"
 
@@ -458,6 +462,10 @@ msgstr "I-Port ye-Adapter: faka inombolo ye-port ye-adapter yendawo, kusuka ku-1
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Akukaze"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Akwaziwa noma kuphelelwe yisikhathi"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Into"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Okubonakele (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Akwaziwa noma kuphelelwe yisikhathi"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

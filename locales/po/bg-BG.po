@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Изходът на инструмента не беше в очаквания формат"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Портът на адаптера няма връзка, затова мрежата не можа да бъде прочетена"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Не е опитано: бюджетът за време или неуспехи е изчерпан"
 
@@ -458,6 +462,10 @@ msgstr "Порт на адаптера: въведете номера на по�
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Никога"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Неизвестно или остаряло"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Обект"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Наблюдавано (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Неизвестно или остаряло"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

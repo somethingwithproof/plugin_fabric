@@ -30,6 +30,7 @@ enum CommandError: string {
 	case TooLarge    = 'too_large';
 	case ExitStatus  = 'exit_status';
 	case Parse       = 'parse';
+	case NoLink      = 'no_link';
 	case Budget      = 'budget';
 	case Storage     = 'storage';
 
@@ -46,6 +47,7 @@ enum CommandError: string {
 			self::TooLarge    => __('The tool output exceeded the size limit and was discarded', 'fabric'),
 			self::ExitStatus  => __('The tool failed', 'fabric'),
 			self::Parse       => __('The tool output did not have the expected form', 'fabric'),
+			self::NoLink      => __('The adapter port has no link, so the fabric could not be read', 'fabric'),
 			self::Budget      => __('Not attempted: the time or failure budget was spent', 'fabric'),
 			self::Storage     => __('The plugin tables could not be read or written', 'fabric'),
 		};
