@@ -77,25 +77,28 @@ final class InventoryRepository {
 			$byGuid[$node->guid->text] = $node;
 		}
 
-		// Neighbor ports of the nodes that are about to go missing, for
-		// replacement proposals. Read in one query before anything changes.
-		$vacated     = [];
-		$goingAbsent = [];
+		// Neighbor ports of the nodes that are missing now or were before,
+		// for replacement proposals: a swap can take longer than one sweep.
+		// Read in one query before anything changes, when a new node is there.
+		$vacated = [];
+		$absent  = [];
 
 		foreach ($known as $node) {
-			if ($node->presence === Presence::Present && !isset($topology->nodes[$node->guid->text])) {
-				$goingAbsent[$node->id] = $node;
+			if (in_array($node->presence, [Presence::Present, Presence::Missing], true) && !isset($topology->nodes[$node->guid->text])) {
+				$absent[$node->id] = $node;
 			}
 		}
 
-		if ($goingAbsent !== []) {
+		if ($absent !== [] && array_diff_key($topology->nodes, $byGuid) !== []) {
+			// Of several on one port, the last one seen there counts.
+			uasort($absent, static fn (Node $a, Node $b): int => $a->lastSeen <=> $b->lastSeen);
 			$portsByNode = $nodes->portsForFabric($fabric->id);
 
 			if ($portsByNode === null) {
 				return null;
 			}
 
-			foreach ($goingAbsent as $nodeId => $node) {
+			foreach ($absent as $nodeId => $node) {
 				foreach ($portsByNode[$nodeId] ?? [] as $port) {
 					if ($port->remote !== null) {
 						$vacated[$port->remote->key()] = $node;

@@ -446,22 +446,40 @@ function fabric_change_flow(string $dir): array {
 	$steps['link_up'] = $run();
 
 	// 3. The second switch is replaced: another GUID on the same cables.
-	$new                         = $G::SWITCH_BASE + 9;
-	$gen->nodes[$new]            = $gen->nodes[$leaf1];
-	$gen->nodes[$new]['sysimg']  = $new;
-	$gen->nodes[$new]['port0']   = $new;
+	// Then that one is replaced too, but the swap outlasts a sweep.
+	$swap = function (int $old, int $new, bool $slow) use ($gen, $run): array {
+		$node  = $gen->nodes[$old];
+		$links = array();
 
-	foreach ($gen->links as $key => $remote) {
-		[$g, $p] = explode(':', $key);
+		foreach ($gen->links as $key => $remote) {
+			[$g, $p] = explode(':', $key);
 
-		if ((int) $g === $leaf1) {
-			$gen->link($new, (int) $p, $remote[0], $remote[1]);
-			unset($gen->links[$key], $gen->state[$key]);
+			if ((int) $g === $old) {
+				$links[(int) $p] = $remote;
+				$far             = $remote[0] . ':' . $remote[1];
+				unset($gen->links[$key], $gen->state[$key], $gen->links[$far], $gen->state[$far]);
+			}
 		}
-	}
 
-	unset($gen->nodes[$leaf1]);
-	$steps['switch_replaced'] = $run();
+		unset($gen->nodes[$old]);
+		$between = $slow ? $run() : array();
+
+		$node['sysimg']   = $new;
+		$node['port0']    = $new;
+		$gen->nodes[$new] = $node;
+
+		foreach ($links as $p => $remote) {
+			$gen->link($new, $p, $remote[0], $remote[1]);
+		}
+
+		return array($between, $run());
+	};
+
+	$new  = $G::SWITCH_BASE + 9;
+	$next = $G::SWITCH_BASE + 10;
+
+	[, $steps['switch_replaced']]                          = $swap($leaf1, $new, false);
+	[$steps['switch_off'], $steps['switch_replaced_late']] = $swap($new, $next, true);
 
 	return array(
 		'steps'  => $steps,
@@ -469,6 +487,7 @@ function fabric_change_flow(string $dir): array {
 		'leaf0'  => sprintf('0x%016x', $leaf0),
 		'leaf1'  => sprintf('0x%016x', $leaf1),
 		'new'    => sprintf('0x%016x', $new),
+		'next'   => sprintf('0x%016x', $next),
 		'facing' => sprintf('0x%016x:%d', $sg, $sp),
 	);
 }
