@@ -118,6 +118,6 @@ final class TransactionRepository {
 	 * @return bool
 	 */
 	private function active(): bool {
-		return (int) db_fetch_cell_prepared('SELECT @@in_transaction', [], '', true, $this->connection) === 1;
+		return TransactionStateRepository::active($this->connection);
 	}
 }

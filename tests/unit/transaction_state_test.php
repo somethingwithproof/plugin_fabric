@@ -1,0 +1,47 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Thomas Vincent <thomasvincent@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * This file is part of plugin_fabric, a plugin for Cacti.
+ * https://github.com/somethingwithproof/plugin_fabric
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 2 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ */
+
+use Somethingwithproof\Fabric\TransactionStateRepository;
+
+afterEach(function () {
+	$GLOBALS['__fabric_in_tx']   = [];
+	$GLOBALS['__fabric_db_fail'] = [];
+});
+
+it('believes MariaDB and sends nothing else', function () {
+	$GLOBALS['__fabric_in_tx']   = [1, 0];
+	$GLOBALS['__fabric_db_exec'] = [];
+
+	expect(TransactionStateRepository::active(false))->toBeTrue()
+		->and(TransactionStateRepository::active(false))->toBeFalse()
+		->and($GLOBALS['__fabric_db_exec'])->toBe([]);
+});
+
+it('uses a savepoint on MySQL, which has no @@in_transaction', function (mixed $refused) {
+	$GLOBALS['__fabric_in_tx']   = [$refused, $refused];
+	$GLOBALS['__fabric_db_exec'] = [];
+
+	expect(TransactionStateRepository::active(false))->toBeTrue()
+		->and(array_column($GLOBALS['__fabric_db_exec'], 'sql'))
+		->toBe(['SAVEPOINT plugin_fabric_state', 'RELEASE SAVEPOINT plugin_fabric_state']);
+
+	// Outside a transaction the savepoint is already gone.
+	$GLOBALS['__fabric_db_fail'] = ['RELEASE SAVEPOINT'];
+	expect(TransactionStateRepository::active(false))->toBeFalse();
+})->with(['null' => [null], 'false' => [false], 'empty' => ['']]);
