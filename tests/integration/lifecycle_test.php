@@ -261,6 +261,13 @@ it('sweeps a fake fabric into the real schema and keeps the last good inventory 
 			->and($r['steps'][$mode]['proposals'])->toBe(1, $mode);
 	}
 
+	// The port went down between the two tools: no link state changes.
+	foreach (['silent', 'local'] as $mode) {
+		expect($r['steps']['links_' . $mode]['links_error'])->toBe('no_link', $mode)
+			->and($r['steps']['links_' . $mode]['error'])->toBe('', $mode)
+			->and($r['steps']['links_' . $mode]['links'])->toBe($replaced['links'], $mode);
+	}
+
 	// A description that imitates the tool output skips only the lines it
 	// appears in: the adapter's two ports, and the switch port facing it.
 	expect($r['steps']['hostile']['error'])->toBe('')

@@ -192,9 +192,11 @@ run_no_link() {
   kill -0 "$sim_pid" 2>/dev/null || die "no-link: ibsim exited at start" "$d/ibsim.log"
   rc=0
   LD_PRELOAD=$SO timeout -k 2 "$TOOL_LIMIT" ibnetdiscover >"$d/ibnetdiscover.out" 2>"$d/ibnetdiscover.err" || rc=$?
+  lrc=0
+  LD_PRELOAD=$SO timeout -k 2 "$TOOL_LIMIT" iblinkinfo --line >"$d/iblinkinfo-line.out" 2>"$d/iblinkinfo.err" || lrc=$?
   kill -9 "$sim_pid" 2>/dev/null || true
   sleep 1
-  check "no-link: ibnetdiscover exited 0" test "$rc" -eq 0
+  check "no-link: ibnetdiscover and iblinkinfo exited 0" test "$rc,$lrc" = 0,0
   check "no-link: only the local node is printed" test "$(grep -cE '^(ca|switch)guid=' "$d/ibnetdiscover.out")" -eq 1
 }
 

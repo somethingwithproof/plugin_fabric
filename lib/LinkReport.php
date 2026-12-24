@@ -33,4 +33,24 @@ final readonly class LinkReport {
 	 */
 	public function __construct(public array $records, public array $skipped) {
 	}
+
+	/**
+	 * Whether the report shows no link at all, as iblinkinfo prints when the
+	 * adapter port it runs on is down: nothing, or the local node alone.
+	 *
+	 * @return bool
+	 */
+	public function isolated(): bool {
+		if ($this->skipped !== []) {
+			return false;
+		}
+
+		foreach ($this->records as $record) {
+			if ($record->remotePortGuid !== null) {
+				return false;
+			}
+		}
+
+		return true;
+	}
 }

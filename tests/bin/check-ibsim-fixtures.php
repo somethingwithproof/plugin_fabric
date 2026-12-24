@@ -86,6 +86,7 @@ foreach (['healthy', 'degraded'] as $scenario) {
 		continue;
 	}
 
+	ibsim_check(!$links->isolated(), "$scenario: links are reported");
 	ibsim_check(!$topology->isolated(), "$scenario: the fabric beyond the local node is seen");
 
 	$switches = array_filter($topology->nodes, static fn ($n): bool => $n->type === NodeType::Switch);
@@ -140,6 +141,7 @@ foreach (['healthy', 'degraded'] as $scenario) {
 // The local adapter port has no link: the tool exits 0 and prints itself.
 try {
 	$alone = (new IbnetdiscoverParser())->parse(ibsim_read("$dir/no-link/ibnetdiscover.out"));
+	ibsim_check((new IblinkinfoParser())->parse(ibsim_read("$dir/no-link/iblinkinfo-line.out"))->isolated(), 'no-link: iblinkinfo --line reads as no link');
 	ibsim_check(count($alone->nodes) === 1 && $alone->isolated(), 'no-link: ibnetdiscover reads as the local node alone');
 } catch (Throwable $e) {
 	ibsim_check(false, 'no-link: the output parses (' . $e::class . ': ' . $e->getMessage() . ')');
