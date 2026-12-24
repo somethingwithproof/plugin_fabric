@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "工具輸出格式不符合預期"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "介面卡連接埠沒有連結，因此無法讀取該 fabric"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "未嘗試：已用盡時間或失敗配額"
 
@@ -458,6 +462,10 @@ msgstr "介面卡連接埠：請輸入本機介面卡的連接埠編號，範圍
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "從未"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "未知或已過時"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "物件"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "觀測時間 (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "未知或已過時"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

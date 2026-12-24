@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "ผลลัพธ์ของเครื่องมือไม่ได้อยู่ในรูปแบบที่คาดไว้"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "พอร์ตของอะแดปเตอร์ไม่มีลิงก์ จึงไม่สามารถอ่านแฟบริกได้"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "ไม่ได้ดำเนินการ: งบประมาณเวลาหรือความล้มเหลวถูกใช้หมดแล้ว"
 
@@ -458,6 +462,10 @@ msgstr "พอร์ตอะแดปเตอร์: ป้อนหมาย�
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "ไม่เคย"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "ไม่ทราบค่าหรือข้อมูลเก่า"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "ออบเจ็กต์"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "เวลาที่สังเกตการณ์ (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "ไม่ทราบค่าหรือข้อมูลเก่า"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Ibyasohotse mu gikoresho ntibyari mu buryo bwari bwitezwe"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Port ya adapter nta huza ifite, bityo fabric ntiyashoboye gusomwa"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Ntibyageragejwe: igihe cyangwa umubare w'amakosa wagenwe wararangiye"
 
@@ -458,6 +462,10 @@ msgstr "Port ya Adapter: andika nimero ya port ya adapter yo ku gikoresho, kuva 
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Nta na rimwe"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Ntibizwi cyangwa byashaje"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Ikintu"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Byagaragaye (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Ntibizwi cyangwa byashaje"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

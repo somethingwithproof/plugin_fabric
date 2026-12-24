@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "የመሣሪያው ውጤት የሚጠበቀው ቅርጽ አልነበረውም"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "የአስማሚው ወደብ ምንም አገናኝ ስለሌለው ፋብሪኩ ሊነበብ አልቻለም"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "አልተሞከረም፦ የጊዜ ወይም የውድቀት በጀቱ አልቋል"
 
@@ -458,6 +462,10 @@ msgstr "የአዳፕተር ፖርት፦ የአካባቢውን አዳፕተር �
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "በፍጹም"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "ያልታወቀ ወይም ያረጀ"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "ነገር"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "የታየበት (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "ያልታወቀ ወይም ያረጀ"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

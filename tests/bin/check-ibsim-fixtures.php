@@ -30,7 +30,7 @@ if (PHP_SAPI !== 'cli') {
  * between runs, so they are not compared. ibsim prints "Could be 12X" on
  * every link, so below-best is not asserted; the active width is.
  *
- *   php tests/bin/check-ibsim-fixtures.php <dir with healthy/ and degraded/>
+ *   php tests/bin/check-ibsim-fixtures.php <dir with healthy/, degraded/ and no-link/>
  *
  * Needs no Cacti and no database. Exits 1 on any failed check.
  */
@@ -86,6 +86,9 @@ foreach (['healthy', 'degraded'] as $scenario) {
 		continue;
 	}
 
+	ibsim_check(!$links->isolated(), "$scenario: links are reported");
+	ibsim_check(!$topology->isolated(), "$scenario: the fabric beyond the local node is seen");
+
 	$switches = array_filter($topology->nodes, static fn ($n): bool => $n->type === NodeType::Switch);
 	$keys     = [];
 
@@ -133,6 +136,15 @@ foreach (['healthy', 'degraded'] as $scenario) {
 	ibsim_check(count($basic) === 1 && $basic[0]->group === CounterGroup::Basic && isset($basic[0]->values['PortXmitData']), "$scenario: perfquery reads basic counters");
 	ibsim_check(count($extended) === 1 && $extended[0]->group === CounterGroup::Extended && isset($extended[0]->values['PortXmitData']), "$scenario: perfquery -x reads extended counters");
 	ibsim_check(array_map(static fn ($c): int => $c->port, $list) === [1, 2, 3], "$scenario: a port list reads as ports 1 to 3");
+}
+
+// The local adapter port has no link: the tool exits 0 and prints itself.
+try {
+	$alone = (new IbnetdiscoverParser())->parse(ibsim_read("$dir/no-link/ibnetdiscover.out"));
+	ibsim_check((new IblinkinfoParser())->parse(ibsim_read("$dir/no-link/iblinkinfo-line.out"))->isolated(), 'no-link: iblinkinfo --line reads as no link');
+	ibsim_check(count($alone->nodes) === 1 && $alone->isolated(), 'no-link: ibnetdiscover reads as the local node alone');
+} catch (Throwable $e) {
+	ibsim_check(false, 'no-link: the output parses (' . $e::class . ': ' . $e->getMessage() . ')');
 }
 
 exit($failures > 0 ? 1 : 0);

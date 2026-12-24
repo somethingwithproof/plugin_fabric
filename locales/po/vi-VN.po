@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Đầu ra của công cụ không đúng định dạng mong đợi"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Cổng bộ điều hợp không có liên kết nên không thể đọc fabric"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Chưa thực hiện: đã hết hạn mức thời gian hoặc số lần lỗi cho phép"
 
@@ -458,6 +462,10 @@ msgstr "Cổng bộ điều hợp: nhập số cổng của bộ điều hợp c
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Chưa bao giờ"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Không xác định hoặc cũ"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Đối tượng"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Quan sát lúc (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Không xác định hoặc cũ"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

@@ -52,6 +52,17 @@ final readonly class Topology {
 	}
 
 	/**
+	 * Whether discovery got no further than the node it ran on. With its
+	 * adapter port down, ibnetdiscover prints that node without ports and
+	 * exits 0, which says nothing about the rest of the fabric.
+	 *
+	 * @return bool
+	 */
+	public function isolated(): bool {
+		return count($this->nodes) === 1 && $this->portCount() === 0;
+	}
+
+	/**
 	 * Port count.
 	 *
 	 * @return int

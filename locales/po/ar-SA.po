@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "لم يكن خرج الأداة بالتنسيق المتوقع"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "منفذ المحوّل ليس عليه اتصال، لذا تعذّرت قراءة النسيج"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "لم تُجرَ المحاولة: استُنفدت حدود الوقت أو الإخفاقات"
 
@@ -458,6 +462,10 @@ msgstr "منفذ المحوّل: أدخل رقم منفذ المحوّل الم�
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "أبدًا"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "غير معروف أو متقادم"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "الكائن"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "وقت الملاحظة (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "غير معروف أو متقادم"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

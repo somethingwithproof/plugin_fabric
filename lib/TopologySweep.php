@@ -146,9 +146,13 @@ final class TopologySweep {
 		if ($error === null) {
 			try {
 				$topology = (new IbnetdiscoverParser())->parse($result->stdout);
-				$imported = (new InventoryRepository($this->connection, $this->clock))->import($fabric, $topology, $owned);
+				$isolated = $topology->isolated();
+				$imported = $isolated ? null : (new InventoryRepository($this->connection, $this->clock))->import($fabric, $topology, $owned);
 
-				if ($imported === null) {
+				if ($isolated) {
+					Log::warning(sprintf('Fabric %d: discovery not applied: it found only the local node, so the adapter port has no link', $fabric->id));
+					$error = CommandError::NoLink;
+				} elseif ($imported === null) {
 					$error = CommandError::Storage;
 				} else {
 					$health->discovery($fabric->id, $now, null, $result->duration, count($topology->nodes), $topology->portCount(), $topology->local);
@@ -181,9 +185,15 @@ final class TopologySweep {
 		if ($error === null) {
 			try {
 				$report    = (new IblinkinfoParser())->parse($result->stdout);
-				$unmatched = (new LinkStateRepository($this->connection, $this->clock))->import($fabric, $report, $owned);
+				// Discovery just found links, so a report without any means
+				// that the adapter port went down between the two tools.
+				$isolated  = $report->isolated();
+				$unmatched = $isolated ? null : (new LinkStateRepository($this->connection, $this->clock))->import($fabric, $report, $owned);
 
-				if ($unmatched === null) {
+				if ($isolated) {
+					Log::warning(sprintf('Fabric %d: link states not applied: no link was reported, so the adapter port has no link', $fabric->id));
+					$error = CommandError::NoLink;
+				} elseif ($unmatched === null) {
 					$error = CommandError::Storage;
 				} else {
 					$health->links($fabric->id, $now, null, $result->duration, $unmatched, count($report->skipped));

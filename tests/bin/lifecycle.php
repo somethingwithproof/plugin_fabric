@@ -326,6 +326,26 @@ function fabric_sweep_flow(string $dir): array {
 		$steps[$mode] = $state();
 	}
 
+	// The poller's own adapter port has no link: ibnetdiscover exits 0 and
+	// prints the local node alone (tests/fixtures/ibsim/no-link). That is no
+	// view of the fabric, so nothing in the inventory changes.
+	$clock->advance(600);
+	$alone        = $G::forCas(1);
+	$alone->nodes = array($G::CA_BASE => $alone->nodes[$G::CA_BASE]);
+	$alone->links = array();
+	\Somethingwithproof\Fabric\Tests\FakeTools::install($dir, $alone);
+	$sweep->forFabric($id, null, true);
+	$steps['no_link'] = $state();
+
+	// The port goes down after discovery: iblinkinfo then prints nothing, or
+	// the local node alone, and exits 0. The link states stay as they were.
+	foreach (array('silent', 'local') as $mode) {
+		$clock->advance(600);
+		\Somethingwithproof\Fabric\Tests\FakeTools::install($dir, $gen, array('iblinkinfo' => $mode));
+		$sweep->forFabric($id, null, true);
+		$steps['links_' . $mode] = $state() + array('links_error' => (string) (($health->find($id) ?? array())['links_error'] ?? ''));
+	}
+
 	// 5. An adapter description imitates a whole iblinkinfo port line. Its
 	// own lines are skipped and counted; the rest of the fabric is applied
 	// and that adapter keeps its last link states.

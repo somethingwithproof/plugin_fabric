@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Verktygets utdata hade inte förväntat format"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Adapterporten har ingen länk, så fabric-nätet kunde inte läsas"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Inte försökt: tids- eller felbudgeten var förbrukad"
 
@@ -458,6 +462,10 @@ msgstr "Adapterport: ange portnumret för den lokala adaptern, från 1 till %d."
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Aldrig"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Okänd eller inaktuell"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Objekt"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Observerad (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Okänd eller inaktuell"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

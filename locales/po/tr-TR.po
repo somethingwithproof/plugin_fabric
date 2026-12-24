@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Araç çıktısı beklenen biçimde değildi"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Adaptör bağlantı noktasında bağlantı yok, bu nedenle fabric okunamadı"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Denenmedi: süre veya hata bütçesi tükendi"
 
@@ -458,6 +462,10 @@ msgstr "Bağdaştırıcı Bağlantı Noktası: Yerel bağdaştırıcının 1 ile
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Hiçbir zaman"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Bilinmiyor veya güncel değil"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Nesne"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Gözlemlenen (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Bilinmiyor veya güncel değil"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

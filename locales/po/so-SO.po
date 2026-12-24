@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Natiijada qalabku ma lahayn qaabkii la filayay"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Dekedda adabtarada ma laha xiriir, sidaa darteed fabric-ga lama akhrin karin"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Lama isku dayin: miisaaniyadda waqtiga ama fashilka way dhammaatay"
 
@@ -458,6 +462,10 @@ msgstr "Dekedda Adapter-ka: geli lambarka dekedda ee adapter-ka maxalliga ah, la
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Marna"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Aan la garanayn ama duugoobay"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Shay"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "La Kormeeray (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Aan la garanayn ama duugoobay"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

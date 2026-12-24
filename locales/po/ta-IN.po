@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "கருவியின் வெளியீடு எதிர்பார்த்த வடிவத்தில் இல்லை"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "அடாப்டர் போர்ட்டில் இணைப்பு இல்லை, எனவே ஃபேப்ரிக்கைப் படிக்க முடியவில்லை"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "முயற்சிக்கப்படவில்லை: நேரம் அல்லது தோல்வி வரம்பு தீர்ந்துவிட்டது"
 
@@ -458,6 +462,10 @@ msgstr "அடாப்டர் போர்ட்: உள்ளூர் அ�
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "ஒருபோதும் இல்லை"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "தெரியாதது அல்லது பழமையானது"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "பொருள்"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "அவதானிக்கப்பட்டது (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "தெரியாதது அல்லது பழமையானது"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "L'output dello strumento non aveva il formato previsto"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "La porta dell'adattatore non ha collegamento, quindi non è stato possibile leggere il fabric"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Non tentato: il budget di tempo o di errori è stato esaurito"
 
@@ -458,6 +462,10 @@ msgstr "Porta adattatore: inserire il numero di porta dell'adattatore locale, da
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Mai"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Sconosciuto o obsoleto"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Oggetto"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Osservato (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Sconosciuto o obsoleto"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

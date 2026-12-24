@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Η έξοδος του εργαλείου δεν είχε την αναμενόμενη μορφή"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Η θύρα του προσαρμογέα δεν έχει σύνδεση, οπότε δεν ήταν δυνατή η ανάγνωση του fabric"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Δεν επιχειρήθηκε: εξαντλήθηκε το χρονικό περιθώριο ή το όριο αποτυχιών"
 
@@ -458,6 +462,10 @@ msgstr "Θύρα προσαρμογέα: εισαγάγετε τον αριθμ�
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Ποτέ"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Άγνωστο ή παρωχημένο"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Αντικείμενο"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Παρατηρήθηκε (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Άγνωστο ή παρωχημένο"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

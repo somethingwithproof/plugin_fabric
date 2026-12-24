@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "Output alat tidak mempunyai bentuk yang dijangkakan"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "Port penyesuai tiada pautan, jadi fabric tidak dapat dibaca"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "Tidak dicuba: bajet masa atau kegagalan telah habis digunakan"
 
@@ -458,6 +462,10 @@ msgstr "Port Penyesuai: masukkan nombor port bagi penyesuai setempat, dari 1 hin
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "Tidak pernah"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "Tidak diketahui atau lapuk"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "Objek"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "Diperhatikan (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "Tidak diketahui atau lapuk"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

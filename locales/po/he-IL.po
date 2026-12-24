@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "פלט הכלי לא היה במבנה הצפוי"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "ליציאת המתאם אין קישור, ולכן לא ניתן היה לקרוא את ה-fabric"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "לא בוצע ניסיון: תקציב הזמן או הכשלים מוצה"
 
@@ -458,6 +462,10 @@ msgstr "יציאת מתאם: יש להזין את מספר היציאה של ה�
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "אף פעם"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "לא ידוע או מיושן"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "אובייקט"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "נצפה (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "לא ידוע או מיושן"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."

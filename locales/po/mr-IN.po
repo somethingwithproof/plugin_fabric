@@ -383,6 +383,10 @@ msgid "The tool output did not have the expected form"
 msgstr "साधनाचे आउटपुट अपेक्षित स्वरूपात नव्हते"
 
 #: lib/CommandError.php
+msgid "The adapter port has no link, so the fabric could not be read"
+msgstr "अडॅप्टर पोर्टवर लिंक नाही, त्यामुळे फॅब्रिक वाचता आले नाही"
+
+#: lib/CommandError.php
 msgid "Not attempted: the time or failure budget was spent"
 msgstr "प्रयत्न केला नाही: वेळ किंवा अपयश मर्यादा संपली होती"
 
@@ -458,6 +462,10 @@ msgstr "अ‍ॅडॉप्टर पोर्ट: स्थानिक अ�
 #: lib/Format.php lib/InventoryPage.php lib/OperatorPage.php
 msgid "Never"
 msgstr "कधीही नाही"
+
+#: lib/Format.php lib/OperatorPage.php
+msgid "Unknown or stale"
+msgstr "अज्ञात किंवा जुने"
 
 #: lib/Format.php
 #, php-format
@@ -823,10 +831,6 @@ msgstr "ऑब्जेक्ट"
 #: lib/OperatorPage.php
 msgid "Observed (UTC)"
 msgstr "निरीक्षित (UTC)"
-
-#: lib/OperatorPage.php
-msgid "Unknown or stale"
-msgstr "अज्ञात किंवा जुने"
 
 #: lib/OperatorPage.php
 msgid "Acknowledged; health unchanged."
