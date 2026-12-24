@@ -37,14 +37,12 @@ final readonly class LinkReport {
 	/**
 	 * Whether the report shows no link at all, as iblinkinfo prints when the
 	 * adapter port it runs on is down: nothing, or the local node alone.
+	 * Skipped lines do not count as links: the local node's own line may be
+	 * unreadable, and a report without one readable link is not worth applying.
 	 *
 	 * @return bool
 	 */
 	public function isolated(): bool {
-		if ($this->skipped !== []) {
-			return false;
-		}
-
 		foreach ($this->records as $record) {
 			if ($record->remotePortGuid !== null) {
 				return false;

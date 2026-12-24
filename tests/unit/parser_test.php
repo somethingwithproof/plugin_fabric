@@ -21,6 +21,7 @@ use Somethingwithproof\Fabric\CounterGroup;
 use Somethingwithproof\Fabric\Guid;
 use Somethingwithproof\Fabric\IblinkinfoParser;
 use Somethingwithproof\Fabric\IbnetdiscoverParser;
+use Somethingwithproof\Fabric\LinkReport;
 use Somethingwithproof\Fabric\LinkSpeed;
 use Somethingwithproof\Fabric\LinkWidth;
 use Somethingwithproof\Fabric\LogicalState;
@@ -123,6 +124,7 @@ it('tells a discovery that got no further than the local node from one of a fabr
 	expect($alone->nodes)->toHaveCount(1)
 		->and($alone->isolated())->toBeTrue()
 		->and((new IblinkinfoParser())->parse((string) file_get_contents(dirname(__DIR__) . '/fixtures/ibsim/no-link/iblinkinfo-line.out'))->isolated())->toBeTrue()
+		->and((new LinkReport([], [Guid::fromString('0x0002c90300000001')]))->isolated())->toBeTrue()
 		->and((new IblinkinfoParser())->parse((string) file_get_contents(dirname(__DIR__) . '/fixtures/ibsim/healthy/iblinkinfo-line.out'))->isolated())->toBeFalse()
 		->and((new IbnetdiscoverParser())->parse(fabric_fixture('ibnetdiscover-small.txt'))->isolated())->toBeFalse();
 });
