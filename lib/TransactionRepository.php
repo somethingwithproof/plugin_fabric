@@ -105,9 +105,7 @@ final class TransactionRepository {
 	 * @return void
 	 */
 	public function rollback(): void {
-		if ($this->active()) {
-			db_rollback_transaction($this->connection);
-		}
+		TransactionStateRepository::rollback($this->connection);
 
 		$this->failed = false;
 	}
