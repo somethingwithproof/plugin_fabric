@@ -50,7 +50,7 @@ final class TransactionRepository {
 	public function begin(): bool {
 		$this->failed = false;
 
-		return (bool) db_begin_transaction($this->connection);
+		return TransactionStateRepository::begin($this->connection);
 	}
 
 	/**
@@ -67,7 +67,7 @@ final class TransactionRepository {
 		// The driver's last insert id and affected rows describe the most
 		// recent statement, so both are read before the transaction check
 		// runs a query of its own.
-		$ok             = db_execute_prepared($sql, $params, true, $this->connection) !== false;
+		$ok             = TransactionStateRepository::write($sql, $params, $this->connection);
 		$this->insertId = $ok ? (int) db_fetch_insert_id($this->connection) : 0;
 		$ok             = $ok
 			&& ($expectRows === null || db_affected_rows($this->connection) === $expectRows)
@@ -90,7 +90,7 @@ final class TransactionRepository {
 	 * roll back. True only for a commit.
 	 */
 	public function commit(): bool {
-		if (!$this->failed && $this->active() && db_commit_transaction($this->connection)) {
+		if (!$this->failed && TransactionStateRepository::commit($this->connection)) {
 			return true;
 		}
 
@@ -105,9 +105,7 @@ final class TransactionRepository {
 	 * @return void
 	 */
 	public function rollback(): void {
-		if ($this->active()) {
-			db_rollback_transaction($this->connection);
-		}
+		TransactionStateRepository::rollback($this->connection);
 
 		$this->failed = false;
 	}
@@ -118,6 +116,6 @@ final class TransactionRepository {
 	 * @return bool
 	 */
 	private function active(): bool {
-		return (int) db_fetch_cell_prepared('SELECT @@in_transaction', [], '', true, $this->connection) === 1;
+		return TransactionStateRepository::held($this->connection);
 	}
 }

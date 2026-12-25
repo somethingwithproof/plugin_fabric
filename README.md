@@ -93,6 +93,7 @@ Out of scope: changing fabric state, resetting counters, replacing a fabric mana
 | Component | Target |
 |---|---|
 | Cacti | 1.2.31 or later (`compat = 1.2.31`), no core patches |
+| Database | MariaDB. MySQL needs a Cacti release newer than 1.2.31 |
 | PHP | 8.2 or later; entry points stay parseable on 8.0 and refuse activation on 8.1 so an unsupported runtime gets a refusal instead of a broken Cacti UI |
 | InfiniBand tools | `infiniband-diags` from `rdma-core` (tested in CI with rdma-core 50.0 under `ibsim`; output formats checked against v66.0 source) |
 | UFM | NVIDIA UFM Enterprise REST API (`ufmRest` and `ufmRestV3` read-only endpoints; tested against synthetic transports in unit tests) |
