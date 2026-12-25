@@ -153,6 +153,7 @@ switch ($action) {
 
 		break;
 	case 'sweep_flow':
+	case 'change_flow':
 		// A whole sweep against MariaDB through the real repositories and
 		// the production process runner, with fake tools in a scratch
 		// directory (REQ-TEST-002): import, a below-best link, an identity
@@ -167,7 +168,7 @@ switch ($action) {
 		$scratch = new \Somethingwithproof\Fabric\Tests\Scratch();
 
 		try {
-			$result = fabric_sweep_flow($scratch->dir);
+			$result = $action === 'sweep_flow' ? fabric_sweep_flow($scratch->dir) : fabric_change_flow($scratch->dir);
 		} finally {
 			$scratch->remove();
 		}
@@ -372,6 +373,127 @@ function fabric_sweep_flow(string $dir): array {
 		'conflicted'   => sprintf('0x%016x', $conflicted),
 		'old'          => sprintf('0x%016x', $old),
 		'new'          => sprintf('0x%016x', $new),
+	);
+}
+
+/**
+ * What happens to a working fabric (REQ-FAIL-002): a node reboots, a link
+ * between two switches goes down and comes back, and a switch is replaced.
+ *
+ * @return array<string, mixed>
+ */
+function fabric_change_flow(string $dir): array {
+	$G       = \Somethingwithproof\Fabric\Tests\FabricGenerator::class;
+	$clock   = new \Somethingwithproof\Fabric\FixedClock(1800000000);
+	$fabrics = new \Somethingwithproof\Fabric\FabricRepository(false, $clock);
+	$health  = new \Somethingwithproof\Fabric\FabricHealthRepository(false);
+
+	db_execute_prepared('REPLACE INTO settings (name, value) VALUES (?, ?)', array('fabric_tool_dir', $dir));
+	$settings = (new \Somethingwithproof\Fabric\SettingsRepository(false))->load();
+	$id       = $fabrics->save(new \Somethingwithproof\Fabric\Fabric(0, 'change', \Somethingwithproof\Fabric\Backend::Diags, 1, 300, 'mlx5_0', 1, \Somethingwithproof\Fabric\AdminState::Enabled));
+	$sweep    = new \Somethingwithproof\Fabric\Sweep(false, $clock, new \Somethingwithproof\Fabric\ProcRunner(), $settings, 1, true, posix_geteuid());
+
+	// Two leaf switches with two links between them, two adapters on each.
+	$gen   = $G::forCas(4, 2);
+	$leaf0 = $G::SWITCH_BASE;
+	$leaf1 = $G::SWITCH_BASE + 1;
+	$gen->link($leaf0, 30, $leaf1, 30);
+
+	$run = function () use ($dir, $gen, $clock, $sweep, $health, $id) {
+		$clock->advance(600);
+		\Somethingwithproof\Fabric\Tests\FakeTools::install($dir, $gen);
+		$sweep->forFabric($id, null, true);
+
+		$nodes = array();
+		$ports = array();
+
+		foreach (db_fetch_assoc_prepared('SELECT id, guid, presence, identity FROM plugin_fabric_node WHERE fabric_id = ? ORDER BY guid', array($id)) as $row) {
+			$nodes[$row['guid']] = array('id' => (int) $row['id'], 'state' => $row['presence'] . '/' . $row['identity']);
+		}
+
+		foreach (db_fetch_assoc_prepared('SELECT p.first_seen, n.guid, p.port_number, p.presence, p.logical_state FROM plugin_fabric_port p INNER JOIN plugin_fabric_node n ON n.id = p.node_id WHERE n.fabric_id = ? ORDER BY n.guid, p.port_number', array($id)) as $row) {
+			$ports[$row['guid'] . ':' . $row['port_number']] = array('since' => (int) $row['first_seen'], 'state' => $row['presence'] . '/' . $row['logical_state']);
+		}
+
+		$h = $health->find($id) ?? array();
+
+		return array(
+			'nodes'     => $nodes,
+			'ports'     => $ports,
+			'errors'    => array((string) ($h['discovery_error'] ?? ''), (string) ($h['links_error'] ?? '')),
+			'proposals' => db_fetch_assoc("SELECT o.guid AS old, n.guid AS new FROM plugin_fabric_relink r INNER JOIN plugin_fabric_node o ON o.id = r.old_node_id INNER JOIN plugin_fabric_node n ON n.id = r.new_node_id WHERE r.state = 'proposed'"),
+		);
+	};
+
+	$steps = array('import' => $run());
+
+	// 1. The third adapter's host reboots: it leaves the fabric and the
+	// switch port facing it goes down. Then it is back.
+	$host    = $G::CA_BASE + (2 << 4);
+	$before  = clone $gen;
+	[$sg, $sp] = $gen->links[$host . ':1'];
+	unset($gen->nodes[$host], $gen->links[$host . ':1'], $gen->links[$sg . ':' . $sp], $gen->state[$sg . ':' . $sp]);
+	$steps['rebooting'] = $run();
+	$gen->nodes         = $before->nodes;
+	$gen->links         = $before->links;
+	$gen->state         = $before->state;
+	$steps['rebooted']  = $run();
+
+	// 2. One of the two links between the switches goes down and comes back.
+	unset($gen->links[$leaf0 . ':30'], $gen->links[$leaf1 . ':30'], $gen->state[$leaf0 . ':30'], $gen->state[$leaf1 . ':30']);
+	$steps['link_down'] = $run();
+	$gen->link($leaf0, 30, $leaf1, 30);
+	$steps['link_up'] = $run();
+
+	// 3. The second switch is replaced: another GUID on the same cables.
+	// Then that one is replaced too, but the swap outlasts a sweep.
+	$swap = function (int $old, int $new, bool $slow, int $wait = 0) use ($gen, $run, $clock): array {
+		$node  = $gen->nodes[$old];
+		$links = array();
+
+		foreach ($gen->links as $key => $remote) {
+			[$g, $p] = explode(':', $key);
+
+			if ((int) $g === $old) {
+				$links[(int) $p] = $remote;
+				$far             = $remote[0] . ':' . $remote[1];
+				unset($gen->links[$key], $gen->state[$key], $gen->links[$far], $gen->state[$far]);
+			}
+		}
+
+		unset($gen->nodes[$old]);
+		$between = $slow ? $run() : array();
+		$clock->advance($wait);
+
+		$node['sysimg']   = $new;
+		$node['port0']    = $new;
+		$gen->nodes[$new] = $node;
+
+		foreach ($links as $p => $remote) {
+			$gen->link($new, $p, $remote[0], $remote[1]);
+		}
+
+		return array($between, $run());
+	};
+
+	$new  = $G::SWITCH_BASE + 9;
+	$next = $G::SWITCH_BASE + 10;
+	$last = $G::SWITCH_BASE + 11;
+
+	[, $steps['switch_replaced']]                          = $swap($leaf1, $new, false);
+	[$steps['switch_off'], $steps['switch_replaced_late']] = $swap($new, $next, true);
+	// A month later another switch on those cables is not a replacement.
+	[, $steps['switch_much_later']]                        = $swap($next, $last, true, 31 * 86400);
+
+	return array(
+		'steps'  => $steps,
+		'host'   => sprintf('0x%016x', $host),
+		'leaf0'  => sprintf('0x%016x', $leaf0),
+		'leaf1'  => sprintf('0x%016x', $leaf1),
+		'new'    => sprintf('0x%016x', $new),
+		'next'   => sprintf('0x%016x', $next),
+		'last'   => sprintf('0x%016x', $last),
+		'facing' => sprintf('0x%016x:%d', $sg, $sp),
 	);
 }
 

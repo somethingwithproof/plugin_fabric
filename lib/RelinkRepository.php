@@ -20,8 +20,8 @@
 namespace Somethingwithproof\Fabric;
 
 /**
- * Proposed re-links: a new adapter that took over the neighbor port of a
- * missing one, most often a replaced HCA (REQ-INV-006). The plugin never
+ * Proposed re-links: a new adapter or switch that took over a neighbor port
+ * of a missing one, most often its replacement (REQ-INV-006). The plugin never
  * moves a device mapping on its own; an operator confirms or rejects.
  */
 final class RelinkRepository {

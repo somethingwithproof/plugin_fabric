@@ -34,13 +34,16 @@ namespace Somethingwithproof\Fabric;
  *   kept beside them, and the node is not swept until an operator decides.
  * - A stored node the discovery did not print becomes missing. It is never
  *   deleted and keeps its device mapping.
- * - A new adapter or router node whose port now reaches the neighbor port a
- *   missing node of the same type reached is proposed as its replacement.
- *   Nothing moves until an operator confirms (REQ-INV-006).
+ * - A new node whose port now reaches the neighbor port a missing node of
+ *   the same type reached is proposed as its replacement, once however many
+ *   ports match. Nothing moves until an operator confirms (REQ-INV-006).
  *
  * No Cacti device, graph, or data source is created or changed.
  */
 final class InventoryRepository {
+	/** How long after a node was last seen a new one can be its replacement: 30 days. */
+	private const REPLACEMENT_WINDOW = 30 * 86400;
+
 	/** Tx state for InventoryRepository. */
 	private TransactionRepository $tx;
 
@@ -77,25 +80,31 @@ final class InventoryRepository {
 			$byGuid[$node->guid->text] = $node;
 		}
 
-		// Neighbor ports of the nodes that are about to go missing, for
-		// replacement proposals. Read in one query before anything changes.
-		$vacated     = [];
-		$goingAbsent = [];
+		// Neighbor ports of the nodes that are missing now or were before,
+		// for replacement proposals: a swap can take longer than one sweep.
+		// After the window, a new node on the port is more likely unrelated.
+		// Read in one query before anything changes, when a new node is there.
+		$vacated = [];
+		$absent  = [];
 
 		foreach ($known as $node) {
-			if ($node->presence === Presence::Present && !isset($topology->nodes[$node->guid->text]) && $node->type !== NodeType::Switch) {
-				$goingAbsent[$node->id] = $node;
+			$recent = $node->presence === Presence::Missing && $node->lastSeen >= $this->clock->now() - self::REPLACEMENT_WINDOW;
+
+			if (($node->presence === Presence::Present || $recent) && !isset($topology->nodes[$node->guid->text])) {
+				$absent[$node->id] = $node;
 			}
 		}
 
-		if ($goingAbsent !== []) {
+		if ($absent !== [] && array_diff_key($topology->nodes, $byGuid) !== []) {
+			// Of several on one port, the last one seen there counts.
+			uasort($absent, static fn (Node $a, Node $b): int => $a->lastSeen <=> $b->lastSeen);
 			$portsByNode = $nodes->portsForFabric($fabric->id);
 
 			if ($portsByNode === null) {
 				return null;
 			}
 
-			foreach ($goingAbsent as $nodeId => $node) {
+			foreach ($absent as $nodeId => $node) {
 				foreach ($portsByNode[$nodeId] ?? [] as $port) {
 					if ($port->remote !== null) {
 						$vacated[$port->remote->key()] = $node;
@@ -123,7 +132,7 @@ final class InventoryRepository {
 					$this->writePorts($id, $seen, $now);
 					$result->added++;
 
-					if (!$duplicate && $seen->type !== NodeType::Switch) {
+					if (!$duplicate) {
 						$this->propose($fabric, $id, $seen, $vacated, $now, $result);
 					}
 
@@ -255,6 +264,8 @@ final class InventoryRepository {
 	 * @param array<string, Node> $vacated neighbor port key => node that reached it
 	 */
 	private function propose(Fabric $fabric, int $newId, TopologyNode $seen, array $vacated, int $now, InventoryResult $result): void {
+		$proposed = [];
+
 		foreach ($seen->ports as $port) {
 			if ($port->remote === null) {
 				continue;
@@ -262,7 +273,7 @@ final class InventoryRepository {
 
 			$old = $vacated[$port->remote->key()] ?? null;
 
-			if ($old === null || $old->type !== $seen->type) {
+			if ($old === null || $old->type !== $seen->type || isset($proposed[$old->id])) {
 				continue;
 			}
 
@@ -270,6 +281,7 @@ final class InventoryRepository {
 				'INSERT IGNORE INTO plugin_fabric_relink (fabric_id, old_node_id, new_node_id, neighbor_guid, neighbor_port, state, proposed_at, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0)',
 				[$fabric->id, $old->id, $newId, $port->remote->node->text, $port->remote->port, RelinkState::Proposed->value, $now],
 			);
+			$proposed[$old->id] = true;
 			$result->proposals++;
 		}
 	}
