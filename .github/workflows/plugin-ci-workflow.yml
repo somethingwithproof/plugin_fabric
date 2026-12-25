@@ -461,7 +461,8 @@ jobs:
     # Detached, then bounded with docker wait: `timeout docker run` stops
     # only the client, and the container's shell, as PID 1, ignores the
     # SIGTERM it forwards. Two APT stages plus two scenario watchdogs
-    # take at most 1,142 s; the outer wait also allows cleanup time.
+    # take at most 1,142 s, and the two runs without a subnet manager 120 s
+    # more; the outer wait also allows cleanup time.
     - name: Run the tools against the simulated fabric
       timeout-minutes: 23
       run: |
@@ -474,11 +475,11 @@ jobs:
           --volume "$out:/out" \
           "$IBSIM_IMAGE" \
           sh /repo/tests/ibsim/run.sh /repo /out > /dev/null
-        rc=$(timeout 1200 docker wait ibsim-fabric) || rc=timeout
+        rc=$(timeout 1300 docker wait ibsim-fabric) || rc=timeout
         docker logs ibsim-fabric 2>&1
         docker rm --force ibsim-fabric > /dev/null
         if [ "$rc" = timeout ]; then
-          echo "::error::the ibsim run did not finish within 1200 s; the last stage logged above is the one that stalled"
+          echo "::error::the ibsim run did not finish within 1300 s; the last stage logged above is the one that stalled"
           exit 1
         fi
         [ "$rc" = 0 ] || { echo "::error::the ibsim run exited $rc"; exit 1; }

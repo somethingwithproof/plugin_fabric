@@ -328,6 +328,32 @@ it('sweeps a fake fabric into the real schema and keeps the last good inventory 
 			->and($r['steps'][$mode]['proposals'])->toBe(1, $mode);
 	}
 
+	// REQ-FAIL-001: a missing tool shows in the health state, is named, changes no record, and leaves no
+	// counter that reads as current.
+	expect($r['steps']['missing_ibnetdiscover']['error'])->toBe('not_runnable')
+		->and($r['steps']['missing_ibnetdiscover']['nodes'])->toBe($replaced['nodes'])
+		->and($r['steps']['missing_ibnetdiscover']['ports'])->toBe($replaced['ports'])
+		->and($r['steps']['missing_ibnetdiscover']['links'])->toBe($replaced['links'])
+		->and($r['steps']['missing_ibnetdiscover']['health']['status'])->toBe('fail')
+		->and($r['steps']['missing_perfquery']['health'])->toBe(['status' => 'warn', 'sweeps_failed' => true])
+		->and($r['steps']['missing_perfquery']['error'])->toBe('')
+		->and($r['steps']['missing_perfquery']['nodes'])->toBe($replaced['nodes'])
+		->and($r['steps']['missing_perfquery']['sample_errors'])->toContain('not_runnable');
+
+	// REQ-FAIL-001, REQ-FAIL-003: without a subnet manager every record stays,
+	// no link reads as up, and no counter as current. All of it recovers.
+	$noSm = $r['steps']['no_sm'];
+	expect($noSm['error'])->toBe('')
+		->and($noSm['health'])->toBe(['status' => 'warn', 'sweeps_failed' => true])
+		->and($noSm['nodes'])->toBe($replaced['nodes'])
+		->and($noSm['conditions'])->not->toHaveKeys(['up', 'below_best'])
+		->and($noSm['conditions']['unknown'])->toBeGreaterThan(0)
+		->and($noSm['samples'])->toBeLessThan($replaced['samples'])
+		->and($r['steps']['sm_back']['conditions']['up'])->toBeGreaterThan(0)
+		->and($r['steps']['sm_back']['health']['sweeps_failed'])->toBeFalse()
+		->and($r['steps']['sm_back']['links'])->toBe($replaced['links'])
+		->and($r['steps']['sm_back']['samples'])->toBe($replaced['samples']);
+
 	// The port went down between the two tools, or no line could be read: no
 	// link state changes.
 	foreach (['silent' => 'no_link', 'local' => 'no_link', 'unreadable' => 'parse'] as $mode => $error) {
