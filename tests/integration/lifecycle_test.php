@@ -365,7 +365,9 @@ it('sweeps a fake fabric into the real schema and keeps the last good inventory 
 		->and($r['steps']['missing_perfquery']['links'])->toBe($replaced['links']);
 
 	$errors = $failedReads('missing_perfquery');
-	expect(array_unique(array_values($errors['switch'])))->toBe(['not_runnable'])
+	$switchRows = array_values(array_filter(array_keys($r['steps']['missing_perfquery']['before']), static fn (string $key): bool => str_starts_with($key, '0x0002c90300a') && str_ends_with($key, ':basic')));
+	expect(array_keys($errors['switch']))->toBe($switchRows)
+		->and(array_unique(array_values($errors['switch'])))->toBe(['not_runnable'])
 		->and(array_unique(array_values($errors['adapter'])))->toBe(['not_runnable'])
 		->and($errors['adapter'])->toHaveCount($adapterRows)
 		->and($r['steps']['tools_back']['health']['sweeps_failed'])->toBeFalse()
