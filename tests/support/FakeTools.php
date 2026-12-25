@@ -33,7 +33,8 @@ if (PHP_SAPI !== 'cli') {
  * Scenario keys:
  * - "ibnetdiscover", "iblinkinfo": "exit" (stderr and exit 255), "garbage",
  *   "truncate" (half the output), "sleep" (stall past any timeout);
- *   "iblinkinfo" also "silent" (no output) and "local" (one Down port).
+ *   "iblinkinfo" also "silent" (no output), "local" (one Down port), and
+ *   "unreadable" (every description imitates a port line).
  * - "perfquery": LID => ["failAt" => port] stops before that port with
  *   exit 255, as perfquery does; ["mode" => "garbage"|"sleep"|"exit"].
  * - "capMask", "capMask2": what every perfquery block reports.
@@ -134,6 +135,10 @@ final class FakeTools {
 			if ($mode === 'silent' || $mode === 'local') {
 				// One Down port, as tests/fixtures/ibsim/no-link has it.
 				$output = $mode === 'silent' ? '' : (string) file_get_contents(dirname(__DIR__) . '/fixtures/ibsim/no-link/iblinkinfo-line.out');
+			}
+
+			if ($mode === 'unreadable') {
+				$output = (string) preg_replace('/"[^"]*"/', '"x" 9    9[  ] ==( 4X      25.78125 Gbps Active/  LinkUp)==>  0x0002c90300b99999      9    9[  ] "y"', $output, -1);
 			}
 
 			return self::finish($output, $mode);

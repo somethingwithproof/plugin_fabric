@@ -339,8 +339,9 @@ function fabric_sweep_flow(string $dir): array {
 	$steps['no_link'] = $state();
 
 	// The port goes down after discovery: iblinkinfo then prints nothing, or
-	// the local node alone, and exits 0. The link states stay as they were.
-	foreach (array('silent', 'local') as $mode) {
+	// the local node alone, and exits 0. Or no line of it can be read. The
+	// link states stay as they were.
+	foreach (array('silent', 'local', 'unreadable') as $mode) {
 		$clock->advance(600);
 		\Somethingwithproof\Fabric\Tests\FakeTools::install($dir, $gen, array('iblinkinfo' => $mode));
 		$sweep->forFabric($id, null, true);
