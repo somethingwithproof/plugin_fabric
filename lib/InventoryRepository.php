@@ -41,6 +41,9 @@ namespace Somethingwithproof\Fabric;
  * No Cacti device, graph, or data source is created or changed.
  */
 final class InventoryRepository {
+	/** How long after a node was last seen a new one can be its replacement: 30 days. */
+	private const REPLACEMENT_WINDOW = 30 * 86400;
+
 	/** Tx state for InventoryRepository. */
 	private TransactionRepository $tx;
 
@@ -79,12 +82,15 @@ final class InventoryRepository {
 
 		// Neighbor ports of the nodes that are missing now or were before,
 		// for replacement proposals: a swap can take longer than one sweep.
+		// After the window, a new node on the port is more likely unrelated.
 		// Read in one query before anything changes, when a new node is there.
 		$vacated = [];
 		$absent  = [];
 
 		foreach ($known as $node) {
-			if (in_array($node->presence, [Presence::Present, Presence::Missing], true) && !isset($topology->nodes[$node->guid->text])) {
+			$recent = $node->presence === Presence::Missing && $node->lastSeen >= $this->clock->now() - self::REPLACEMENT_WINDOW;
+
+			if (($node->presence === Presence::Present || $recent) && !isset($topology->nodes[$node->guid->text])) {
 				$absent[$node->id] = $node;
 			}
 		}

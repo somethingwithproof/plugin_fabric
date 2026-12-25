@@ -447,7 +447,7 @@ function fabric_change_flow(string $dir): array {
 
 	// 3. The second switch is replaced: another GUID on the same cables.
 	// Then that one is replaced too, but the swap outlasts a sweep.
-	$swap = function (int $old, int $new, bool $slow) use ($gen, $run): array {
+	$swap = function (int $old, int $new, bool $slow, int $wait = 0) use ($gen, $run, $clock): array {
 		$node  = $gen->nodes[$old];
 		$links = array();
 
@@ -463,6 +463,7 @@ function fabric_change_flow(string $dir): array {
 
 		unset($gen->nodes[$old]);
 		$between = $slow ? $run() : array();
+		$clock->advance($wait);
 
 		$node['sysimg']   = $new;
 		$node['port0']    = $new;
@@ -477,9 +478,12 @@ function fabric_change_flow(string $dir): array {
 
 	$new  = $G::SWITCH_BASE + 9;
 	$next = $G::SWITCH_BASE + 10;
+	$last = $G::SWITCH_BASE + 11;
 
 	[, $steps['switch_replaced']]                          = $swap($leaf1, $new, false);
 	[$steps['switch_off'], $steps['switch_replaced_late']] = $swap($new, $next, true);
+	// A month later another switch on those cables is not a replacement.
+	[, $steps['switch_much_later']]                        = $swap($next, $last, true, 31 * 86400);
 
 	return array(
 		'steps'  => $steps,
@@ -488,6 +492,7 @@ function fabric_change_flow(string $dir): array {
 		'leaf1'  => sprintf('0x%016x', $leaf1),
 		'new'    => sprintf('0x%016x', $new),
 		'next'   => sprintf('0x%016x', $next),
+		'last'   => sprintf('0x%016x', $last),
 		'facing' => sprintf('0x%016x:%d', $sg, $sp),
 	);
 }

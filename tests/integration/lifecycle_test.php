@@ -283,7 +283,9 @@ it('follows a reboot, a link flap, and a replaced switch without losing a record
 	expect($steps['switch_off']['nodes'][$r['new']]['state'])->toBe('missing/ok')
 		->and($steps['switch_off']['proposals'])->toBe($last['proposals'])
 		->and($late['nodes'][$r['next']]['state'])->toBe('present/ok')
-		->and($late['proposals'])->toBe([['old' => $r['leaf1'], 'new' => $r['new']], ['old' => $r['new'], 'new' => $r['next']]]);
+		->and($late['proposals'])->toBe([['old' => $r['leaf1'], 'new' => $r['new']], ['old' => $r['new'], 'new' => $r['next']]])
+		->and($steps['switch_much_later']['nodes'][$r['last']]['state'])->toBe('present/ok')
+		->and($steps['switch_much_later']['proposals'])->toBe($late['proposals']);
 });
 
 it('sweeps a fake fabric into the real schema and keeps the last good inventory on broken output', function () {
