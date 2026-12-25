@@ -276,6 +276,22 @@ function fabric_sweep_flow(string $dir): array {
 		);
 	};
 
+	// Each counter row of a node the sweep may read: its error, whether this
+	// moment's sweep attempted it, and the reading it holds.
+	$readings = function () use ($clock) {
+		$rows = array();
+
+		foreach (db_fetch_assoc("SELECT n.guid, s.port_number, s.counter_group, s.error, s.attempted_at, s.observed_at, s.counters, s.rates FROM plugin_fabric_sample AS s INNER JOIN plugin_fabric_node AS n ON n.id = s.node_id WHERE n.presence = 'present' AND n.identity = 'ok' ORDER BY n.guid, s.port_number, s.counter_group") as $row) {
+			$rows[$row['guid'] . ':' . $row['port_number'] . ':' . $row['counter_group']] = array(
+				'error'     => $row['error'],
+				'attempted' => (int) $row['attempted_at'] === $clock->now(),
+				'reading'   => array((int) $row['observed_at'], $row['counters'], $row['rates']),
+			);
+		}
+
+		return $rows;
+	};
+
 	$verdict = function () use ($clock, $fabrics, $nodes, $health, $settings, $id) {
 		$report = (new \Somethingwithproof\Fabric\HealthEvaluator(
 			$fabrics,
@@ -351,14 +367,16 @@ function fabric_sweep_flow(string $dir): array {
 		$clock->advance(600);
 		\Somethingwithproof\Fabric\Tests\FakeTools::install($dir, $gen);
 		unlink($dir . '/' . $tool);
+		$before = $readings();
 		$sweep->forFabric($id, null, true);
-		$steps['missing_' . $tool] = $state() + array('health' => $verdict(), 'sample_errors' => array_column(db_fetch_assoc('SELECT DISTINCT error FROM plugin_fabric_sample ORDER BY error'), 'error'));
+		$steps['missing_' . $tool] = $state() + array('health' => $verdict(), 'before' => $before, 'after' => $readings());
 	}
 
 	// No subnet manager configured the fabric, as after a power cut
 	// (tests/fixtures/ibsim/no-sm): discovery works, links stay in
 	// Initialize, adapters have no LID, and LID routed queries fail. Then
-	// the subnet manager is back.
+	// the subnet manager is back. A good sweep comes first, so no error
+	// left by the missing tool can pass for one of this outage.
 	$unmanaged = unserialize(serialize($gen));
 
 	foreach ($unmanaged->state as $key => $link) {
@@ -379,9 +397,10 @@ function fabric_sweep_flow(string $dir): array {
 		}
 	}
 
-	foreach (array('no_sm' => array($unmanaged, array('perfquery' => $dead)), 'sm_back' => array($gen, array())) as $step => [$fabric, $scenario]) {
+	foreach (array('tools_back' => array($gen, array()), 'no_sm' => array($unmanaged, array('perfquery' => $dead)), 'sm_back' => array($gen, array())) as $step => [$fabric, $scenario]) {
 		$clock->advance(600);
 		\Somethingwithproof\Fabric\Tests\FakeTools::install($dir, $fabric, $scenario);
+		$before = $readings();
 		$sweep->forFabric($id, null, true);
 		$conditions = array();
 
@@ -399,7 +418,7 @@ function fabric_sweep_flow(string $dir): array {
 			}
 		}
 
-		$steps[$step] = $state() + array('conditions' => $conditions, 'health' => $verdict());
+		$steps[$step] = $state() + array('conditions' => $conditions, 'health' => $verdict(), 'before' => $before, 'after' => $readings());
 	}
 
 	// The poller's own adapter port has no link: ibnetdiscover exits 0 and
