@@ -95,7 +95,7 @@ final class ClaimRepository {
 	 * transaction ends, so a sweep that lost its claim never commits.
 	 */
 	public function holdsForCommit(string $scope, int $key, string $holder): bool {
-		return (int) db_fetch_cell_prepared('SELECT COUNT(*) FROM plugin_fabric_claim WHERE scope = ? AND claim_key = ? AND holder = ? AND expires_at >= ? FOR UPDATE', [$scope, $key, $holder, $this->clock->now()], '', true, $this->connection) === 1;
+		return (int) db_fetch_cell_prepared('SELECT COUNT(*) FROM plugin_fabric_claim WHERE scope = ? AND claim_key = ? AND holder = ? AND expires_at >= ? FOR UPDATE', [$scope, $key, $holder, $this->clock->now()], '', false, $this->connection) === 1;
 	}
 
 	/**

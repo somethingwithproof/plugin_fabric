@@ -200,7 +200,7 @@ final class FabricRepository {
 	 * sees the fabric gone and rolls back.
 	 */
 	public function existsForCommit(int $id): bool {
-		return (int) db_fetch_cell_prepared('SELECT COUNT(*) FROM plugin_fabric_fabric WHERE id = ? LOCK IN SHARE MODE', [$id], '', true, $this->connection) === 1;
+		return (int) db_fetch_cell_prepared('SELECT COUNT(*) FROM plugin_fabric_fabric WHERE id = ? LOCK IN SHARE MODE', [$id], '', false, $this->connection) === 1;
 	}
 
 	/**
