@@ -200,9 +200,35 @@ run_no_link() {
   check "no-link: only the local node is printed" test "$(grep -cE '^(ca|switch)guid=' "$d/ibnetdiscover.out")" -eq 1
 }
 
+# No subnet manager ever configured the fabric: directed-route discovery still
+# works, no link leaves Initialize, no adapter has a LID, and perfquery, which
+# is LID routed, fails.
+run_no_sm() {
+  d=$OUT/no-sm
+  rm -rf "$d"; mkdir -p "$d"
+  export SIM_HOST=node01 IBSIM_SERVER_NAME=127.0.0.1
+  log "no-sm: starting ibsim"
+  ibsim -r -s "$TOPO_DIR/healthy.net" --no-console >"$d/ibsim.log" 2>&1 &
+  sim_pid=$!
+  sleep 3
+  kill -0 "$sim_pid" 2>/dev/null || die "no-sm: ibsim exited at start" "$d/ibsim.log"
+  rc=0
+  LD_PRELOAD=$SO timeout -k 2 "$TOOL_LIMIT" ibnetdiscover >"$d/ibnetdiscover.out" 2>"$d/ibnetdiscover.err" || rc=$?
+  lrc=0
+  LD_PRELOAD=$SO timeout -k 2 "$TOOL_LIMIT" iblinkinfo --line >"$d/iblinkinfo-line.out" 2>"$d/iblinkinfo.err" || lrc=$?
+  prc=0
+  LD_PRELOAD=$SO timeout -k 2 "$TOOL_LIMIT" perfquery 4 1 >"$d/perfquery-sw.out" 2>"$d/perfquery-sw.err" || prc=$?
+  kill -9 "$sim_pid" 2>/dev/null || true
+  sleep 1
+  check "no-sm: ibnetdiscover and iblinkinfo exited 0" test "$rc,$lrc" = 0,0
+  check "no-sm: perfquery failed on its own, not by timeout" test "$prc" -eq 255
+  check "no-sm: no link is Active" test "$(grep -c 'Active/' "$d/iblinkinfo-line.out")" -eq 0
+}
+
 run_scenario healthy
 run_scenario degraded
 run_no_link
+run_no_sm
 
 # Scenario-specific: the 4X to 1X link on node03 must be visible, and only there.
 check "healthy: no 1X link" test "$(grep -c ' 1X ' "$OUT/healthy/iblinkinfo-line.out")" -eq 0

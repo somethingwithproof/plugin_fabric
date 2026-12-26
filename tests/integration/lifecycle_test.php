@@ -328,6 +328,72 @@ it('sweeps a fake fabric into the real schema and keeps the last good inventory 
 			->and($r['steps'][$mode]['proposals'])->toBe(1, $mode);
 	}
 
+	// REQ-FAIL-003: a failed sweep loses no counter row, leaves every reading
+	// and its time as they were, and gives each row it tried an error.
+	$failedReads = function (string $step) use ($r): array {
+		['before' => $before, 'after' => $after] = $r['steps'][$step];
+		$errors                                  = [];
+
+		expect($before)->not->toBe([], $step)
+			->and(array_column($before, 'reading'))->toBe(array_column($after, 'reading'), $step)
+			->and(array_keys($after))->toBe(array_keys($before), $step);
+
+		foreach ($after as $key => $row) {
+			expect($row['attempted'])->toBe($row['error'] !== '', $step . ' ' . $key);
+
+			if ($row['attempted']) {
+				$kind                = str_starts_with($key, '0x0002c90300a') ? 'switch' : 'adapter';
+				$errors[$kind][$key] = $row['error'];
+			}
+		}
+
+		return $errors;
+	};
+	$adapterRows = count(array_filter(array_keys($r['steps']['no_sm']['before']), static fn (string $key): bool => !str_starts_with($key, '0x0002c90300a')));
+
+	// REQ-FAIL-001: a missing tool shows in the health state, is named, and
+	// changes no record.
+	expect($r['steps']['missing_ibnetdiscover']['error'])->toBe('not_runnable')
+		->and($r['steps']['missing_ibnetdiscover']['nodes'])->toBe($replaced['nodes'])
+		->and($r['steps']['missing_ibnetdiscover']['ports'])->toBe($replaced['ports'])
+		->and($r['steps']['missing_ibnetdiscover']['links'])->toBe($replaced['links'])
+		->and($r['steps']['missing_ibnetdiscover']['health']['status'])->toBe('fail')
+		->and($r['steps']['missing_perfquery']['health'])->toBe(['status' => 'warn', 'sweeps_failed' => true])
+		->and($r['steps']['missing_perfquery']['error'])->toBe('')
+		->and($r['steps']['missing_perfquery']['nodes'])->toBe($replaced['nodes'])
+		->and($r['steps']['missing_perfquery']['ports'])->toBe($replaced['ports'])
+		->and($r['steps']['missing_perfquery']['links'])->toBe($replaced['links']);
+
+	$errors = $failedReads('missing_perfquery');
+	$switchRows = array_values(array_filter(array_keys($r['steps']['missing_perfquery']['before']), static fn (string $key): bool => str_starts_with($key, '0x0002c90300a') && str_ends_with($key, ':basic')));
+	expect(array_keys($errors['switch']))->toBe($switchRows)
+		->and(array_unique(array_values($errors['switch'])))->toBe(['not_runnable'])
+		->and(array_unique(array_values($errors['adapter'])))->toBe(['not_runnable'])
+		->and($errors['adapter'])->toHaveCount($adapterRows)
+		->and($r['steps']['tools_back']['health']['sweeps_failed'])->toBeFalse()
+		->and(array_unique(array_column($r['steps']['tools_back']['after'], 'error')))->toBe(['']);
+
+	// REQ-FAIL-001, REQ-FAIL-003: without a subnet manager every record stays
+	// and no link reads as up. An adapter has no LID to query; the switch
+	// sweep stops at its failure budget. All of it recovers.
+	$noSm = $r['steps']['no_sm'];
+	expect($noSm['error'])->toBe('')
+		->and($noSm['health'])->toBe(['status' => 'warn', 'sweeps_failed' => true])
+		->and($noSm['nodes'])->toBe($replaced['nodes'])
+		->and($noSm['ports'])->toBe($replaced['ports'])
+		->and($noSm['conditions'])->not->toHaveKeys(['up', 'below_best'])
+		->and($noSm['conditions']['unknown'])->toBeGreaterThan(0)
+		->and($r['steps']['sm_back']['conditions'])->toBe($r['steps']['tools_back']['conditions'])
+		->and($r['steps']['sm_back']['conditions']['up'])->toBeGreaterThan(0)
+		->and($r['steps']['sm_back']['health']['sweeps_failed'])->toBeFalse()
+		->and($r['steps']['sm_back']['links'])->toBe($replaced['links'])
+		->and($r['steps']['sm_back']['samples'])->toBe($replaced['samples']);
+
+	$errors = $failedReads('no_sm');
+	expect(array_unique(array_values($errors['switch'])))->toBe(['exit_status'])
+		->and(array_unique(array_values($errors['adapter'])))->toBe(['config'])
+		->and($errors['adapter'])->toHaveCount($adapterRows);
+
 	// The port went down between the two tools, or no line could be read: no
 	// link state changes.
 	foreach (['silent' => 'no_link', 'local' => 'no_link', 'unreadable' => 'parse'] as $mode => $error) {

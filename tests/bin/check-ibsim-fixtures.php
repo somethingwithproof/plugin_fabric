@@ -30,7 +30,7 @@ if (PHP_SAPI !== 'cli') {
  * between runs, so they are not compared. ibsim prints "Could be 12X" on
  * every link, so below-best is not asserted; the active width is.
  *
- *   php tests/bin/check-ibsim-fixtures.php <dir with healthy/, degraded/ and no-link/>
+ *   php tests/bin/check-ibsim-fixtures.php <dir with healthy/, degraded/, no-link/ and no-sm/>
  *
  * Needs no Cacti and no database. Exits 1 on any failed check.
  */
@@ -38,6 +38,8 @@ if (PHP_SAPI !== 'cli') {
 use Somethingwithproof\Fabric\CounterGroup;
 use Somethingwithproof\Fabric\IblinkinfoParser;
 use Somethingwithproof\Fabric\IbnetdiscoverParser;
+use Somethingwithproof\Fabric\LinkCondition;
+use Somethingwithproof\Fabric\LinkStateEvaluator;
 use Somethingwithproof\Fabric\LinkWidth;
 use Somethingwithproof\Fabric\NodeType;
 use Somethingwithproof\Fabric\PerfqueryParser;
@@ -145,6 +147,17 @@ try {
 	ibsim_check(count($alone->nodes) === 1 && $alone->isolated(), 'no-link: ibnetdiscover reads as the local node alone');
 } catch (Throwable $e) {
 	ibsim_check(false, 'no-link: the output parses (' . $e::class . ': ' . $e->getMessage() . ')');
+}
+
+// No subnet manager ever ran: the whole fabric is discovered, and no link may
+// read as up.
+try {
+	$unmanaged  = (new IbnetdiscoverParser())->parse(ibsim_read("$dir/no-sm/ibnetdiscover.out"));
+	$conditions = array_map(static fn ($r): string => (new LinkStateEvaluator())->evaluate($r->link)->value, (new IblinkinfoParser())->parse(ibsim_read("$dir/no-sm/iblinkinfo-line.out"))->records);
+	ibsim_check(count($unmanaged->nodes) === 8 && !$unmanaged->isolated(), 'no-sm: ibnetdiscover reads as 8 nodes');
+	ibsim_check(count($conditions) === 38 && array_diff($conditions, [LinkCondition::Unknown->value, LinkCondition::Down->value]) === [] && in_array(LinkCondition::Unknown->value, $conditions, true), 'no-sm: every connected link is unknown, none is up');
+} catch (Throwable $e) {
+	ibsim_check(false, 'no-sm: the output parses (' . $e::class . ': ' . $e->getMessage() . ')');
 }
 
 exit($failures > 0 ? 1 : 0);

@@ -174,7 +174,7 @@ Each row had a milestone 1 issue. Status after the documentation and source rese
 | Script server input suits a per-port value set at the required call rate. | Decides the poll path. | One call per polled item through one pipe; a PHP poller has no read timeout. Call cost *live*. |
 | Whether Cacti has a credential store plugins can use for secrets at 1.2.31. | Decides UFM credential storage. | No. |
 | Counters behavior at the cap, after reset, and on reboot, on switch and HCA models. | Decides counter handling. | *live*; the RRDtool half is done offline ([counters](research/counters.md)). |
-| Subnet discovery works without a running subnet manager and with which adapter port. | Defines failure behavior. | Not examined; *live*. Discovery sends directed-route SMPs from the chosen adapter port. |
+| Subnet discovery works without a running subnet manager and with which adapter port. | Defines failure behavior. | Works in the ibsim simulator (`tests/fixtures/ibsim/no-sm`): `ibnetdiscover` and `iblinkinfo` read the whole fabric, every connected link stays in Initialize, adapters have no LID, and `perfquery` fails. Links then read as unknown and counters as failed. Not checked on hardware; *live*. |
 | The role of `ibdiagnet`. | Decides whether it is an input. | Excluded from phases 1 to 3 ([ibdiagnet](research/ibdiagnet.md)). |
 
 ## Architecture

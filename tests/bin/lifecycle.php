@@ -276,6 +276,40 @@ function fabric_sweep_flow(string $dir): array {
 		);
 	};
 
+	// Each counter row of a node the sweep may read: its error, whether this
+	// moment's sweep attempted it, and the reading it holds.
+	$readings = function () use ($clock) {
+		$rows = array();
+
+		foreach (db_fetch_assoc("SELECT n.guid, s.port_number, s.counter_group, s.error, s.attempted_at, s.observed_at, s.counters, s.rates FROM plugin_fabric_sample AS s INNER JOIN plugin_fabric_node AS n ON n.id = s.node_id WHERE n.presence = 'present' AND n.identity = 'ok' ORDER BY n.guid, s.port_number, s.counter_group") as $row) {
+			$rows[$row['guid'] . ':' . $row['port_number'] . ':' . $row['counter_group']] = array(
+				'error'     => $row['error'],
+				'attempted' => (int) $row['attempted_at'] === $clock->now(),
+				'reading'   => array((int) $row['observed_at'], $row['counters'], $row['rates']),
+			);
+		}
+
+		return $rows;
+	};
+
+	$verdict = function () use ($clock, $fabrics, $nodes, $health, $settings, $id) {
+		$report = (new \Somethingwithproof\Fabric\HealthEvaluator(
+			$fabrics,
+			$nodes,
+			$health,
+			new \Somethingwithproof\Fabric\NodeSweepRepository(false),
+			new \Somethingwithproof\Fabric\RelinkRepository(false, $clock),
+			new \Somethingwithproof\Fabric\SampleRepository(false),
+			$clock,
+			new \Somethingwithproof\Fabric\MaintMaintenance(),
+			$settings,
+			new \Somethingwithproof\Fabric\Schema(false),
+		))->evaluate();
+		$row = array_column($report['fabrics'], null, 'id')[$id];
+
+		return array('status' => $row['status'], 'sweeps_failed' => $row['nodes_sweep_failed'] > 0);
+	};
+
 	$steps = array();
 
 	// 1. First import.
@@ -325,6 +359,66 @@ function fabric_sweep_flow(string $dir): array {
 		\Somethingwithproof\Fabric\Tests\FakeTools::install($dir, $gen, array('ibnetdiscover' => $mode));
 		$sweep->forFabric($id, null, true);
 		$steps[$mode] = $state();
+	}
+
+	// A tool is missing from its directory: discovery fails and nothing
+	// changes; without perfquery no counter reads as current.
+	foreach (array('ibnetdiscover', 'perfquery') as $tool) {
+		$clock->advance(600);
+		\Somethingwithproof\Fabric\Tests\FakeTools::install($dir, $gen);
+		unlink($dir . '/' . $tool);
+		$before = $readings();
+		$sweep->forFabric($id, null, true);
+		$steps['missing_' . $tool] = $state() + array('health' => $verdict(), 'before' => $before, 'after' => $readings());
+	}
+
+	// No subnet manager configured the fabric, as after a power cut
+	// (tests/fixtures/ibsim/no-sm): discovery works, links stay in
+	// Initialize, adapters have no LID, and LID routed queries fail. Then
+	// the subnet manager is back. A good sweep comes first, so no error
+	// left by the missing tool can pass for one of this outage.
+	$unmanaged = unserialize(serialize($gen));
+
+	foreach ($unmanaged->state as $key => $link) {
+		if ($link['logical'] === 'Active') {
+			$unmanaged->state[$key]['logical'] = 'Initialize';
+		}
+	}
+
+	foreach ($unmanaged->portLids as $guid => $lids) {
+		$unmanaged->portLids[$guid] = array_fill_keys(array_keys($lids), 0);
+	}
+
+	$dead = array();
+
+	foreach ($unmanaged->nodes as $node) {
+		if ($node['type'] === 'switch') {
+			$dead[$node['lid']] = array('mode' => 'exit');
+		}
+	}
+
+	foreach (array('tools_back' => array($gen, array()), 'no_sm' => array($unmanaged, array('perfquery' => $dead)), 'sm_back' => array($gen, array())) as $step => [$fabric, $scenario]) {
+		$clock->advance(600);
+		\Somethingwithproof\Fabric\Tests\FakeTools::install($dir, $fabric, $scenario);
+		$before = $readings();
+		$sweep->forFabric($id, null, true);
+		$conditions = array();
+
+		foreach ($nodes->forFabric($id) ?? array() as $node) {
+			if ($node->presence !== \Somethingwithproof\Fabric\Presence::Present) {
+				continue;
+			}
+
+			foreach ($nodes->ports($node->id) ?? array() as $port) {
+				// As the pages do: an old reading, such as the conflicted
+				// node's, is not the port's state.
+				$current                = (new \Somethingwithproof\Fabric\FreshnessEvaluator($clock))->evaluate($port->linkObservedAt, 300)->usable();
+				$condition              = $current ? (new \Somethingwithproof\Fabric\LinkStateEvaluator())->evaluate($port->link)->value : 'unknown';
+				$conditions[$condition] = ($conditions[$condition] ?? 0) + 1;
+			}
+		}
+
+		$steps[$step] = $state() + array('conditions' => $conditions, 'health' => $verdict(), 'before' => $before, 'after' => $readings());
 	}
 
 	// The poller's own adapter port has no link: ibnetdiscover exits 0 and
